@@ -49,7 +49,6 @@ describe('stats composition boundaries', () => {
     const progress = {
       getStats: vi.fn().mockResolvedValue({}),
       getSessions: vi.fn().mockResolvedValue([session]),
-      getCardReviews: vi.fn().mockResolvedValue({}),
     };
     const preferences = { dmord: 'frios', evo: { m: 'tiempo', w: 8 }, customPreference: 'preservar' };
     const studyProgress = {

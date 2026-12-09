@@ -43,7 +43,8 @@ for (const width of [320, 1440]) {
     await expect(page.locator('#toast')).toContainText('Borrado');
     await expect(trigger).toBeFocused();
     const cleared = await page.evaluate(() => JSON.parse(localStorage.getItem('tai.v1:guest') || 'null'));
-    expect(cleared).toMatchObject({ stats: {}, sessions: [], cfg: {}, seen: { t: [] }, cards: {}, reports: {} });
+    expect(cleared).toMatchObject({ stats: {}, sessions: [], cfg: {}, seen: { t: [] }, reports: {} });
+    expect(cleared.cards).toBeUndefined();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
     await page.reload();

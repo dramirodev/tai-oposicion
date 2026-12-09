@@ -1,8 +1,6 @@
 import { failureStreak as deriveFailureStreak } from '../../../core/domain/spaced-repetition.js';
 import { isSimulationScoringPolicy } from '../../../core/domain/simulation-scoring.js';
 import type {
-  CardMap,
-  CardRec,
   Report,
   ReportMap,
   ReportState,
@@ -91,49 +89,6 @@ export function cleanStats(map: unknown): StatMap {
     if (!ID_PATTERN.test(id)) continue;
     const record = cleanRec((map as Record<string, unknown>)[id]);
     if (record) result[id] = record;
-  }
-  return result;
-}
-
-export const CARD_RE = /^FC-[A-Za-z0-9._~-]{1,60}$/;
-export const MAX_CARDS = 8000;
-
-export function cleanCard(result: unknown): CardRec | null {
-  if (!Array.isArray(result) || result.length < 5) return null;
-  const reviewCount = boundedNumber(result[0], 0, 1e6);
-  const knownCount = boundedNumber(result[1], 0, 1e6);
-  const updatedAt = boundedNumber(result[2]);
-  if (reviewCount === null || knownCount === null || updatedAt === null) return null;
-  if (result[5] === -1) return [0, 0, updatedAt, -1, 0, -1];
-
-  const intervalStep = boundedNumber(result[3], -1, 4);
-  const dueAt = boundedNumber(result[4]);
-  const lastGrade = boundedNumber(result[5], 0, 2);
-  const cleanRecord = [
-    reviewCount,
-    Math.min(knownCount, reviewCount),
-    updatedAt,
-    intervalStep === null ? -1 : Math.floor(intervalStep),
-    dueAt || 0,
-    lastGrade === null ? 0 : Math.floor(lastGrade),
-  ];
-  const fsrsValues = result.slice(6, 17);
-  const validFsrs = result.length === 17 && fsrsValues[0] === 1 && fsrsValues[1] === 6
-    && fsrsValues.slice(1).every(value => typeof value === 'number' && Number.isFinite(value))
-    && Number.isInteger(fsrsValues[9]) && fsrsValues[9] >= 0 && fsrsValues[9] <= 3;
-  return validFsrs ? [...cleanRecord, ...fsrsValues] : cleanRecord;
-}
-
-export function cleanCards(map: unknown): CardMap {
-  const result = createDictionary<CardRec>();
-  let keyCount = 0;
-  if (!map || typeof map !== 'object') return result;
-  for (const id of Object.keys(map)) {
-    if (!CARD_RE.test(id)) continue;
-    const record = cleanCard((map as Record<string, unknown>)[id]);
-    if (!record) continue;
-    result[id] = record;
-    if (++keyCount >= MAX_CARDS) break;
   }
   return result;
 }

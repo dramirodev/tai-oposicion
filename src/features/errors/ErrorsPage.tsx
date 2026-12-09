@@ -10,7 +10,7 @@ const FILTERS = [['abierto', 'Por revisar'], ['resuelto', 'Resueltos'], ['todos'
 export function ErrorsPage() {
   const errors = useStudyService('errors');
   const [, setRevision] = useState(0);
-  const [content, setContent] = useState<{ questions: Map<string, ReportedQuestion>; cardReportIds: Set<string> }>({ questions: new Map(), cardReportIds: new Set() });
+  const [questionsById, setQuestionsById] = useState<Map<string, ReportedQuestion>>(new Map());
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const [exportError, setExportError] = useState('');
@@ -25,11 +25,11 @@ export function ErrorsPage() {
     let active = true;
     void errors.loadContent(reportKey ? reportKey.split('|') : []).then(value => {
       if (active) {
-        setContent({ questions: new Map(value.questions.map(question => [question.id, question])), cardReportIds: new Set(value.cards.map(card => card.id)) });
+        setQuestionsById(new Map(value.questions.map(question => [question.id, question])));
         setFailedKey(null);
       }
     }).catch(() => {
-      if (active) { setContent({ questions: new Map(), cardReportIds: new Set() }); setFailedKey(reportKey); }
+      if (active) { setQuestionsById(new Map()); setFailedKey(reportKey); }
     }).finally(() => { if (active) setLoadedKey(reportKey); });
     return () => { active = false; };
   }, [errors, reportKey]);
@@ -48,7 +48,7 @@ export function ErrorsPage() {
     <div className="row"><button className="btn sec" onClick={() => void exportReports()} disabled={!activeReports.length}>Exportar para corregir</button></div>
     {exportError && <p role="alert" className="r">{exportError}</p>}
     {loading ? <PageLoading variant="content" /> : reports.length === 0 ? <div className="card"><p className="sub">Nada en esta lista.</p></div> : reports.map(report => {
-      const question = content.questions.get(report.id), isHiddenContentReport = content.cardReportIds.has(report.id);
+      const question = questionsById.get(report.id), isHiddenContentReport = report.id.startsWith('FC-');
       return <article className="card" key={report.id}>
         <div className="meta"><span className="tag">{report.id}</span>{question?.origin && <span className="tag">{question.origin}</span>}<span className="tag warn">{report.motivo || 'Otro'}</span>{report.state === 'resuelto' && <span className="tag oG">Resuelto</span>}</div>
         {report.nota && <p className="sm"><b>Nota:</b> {report.nota}</p>}

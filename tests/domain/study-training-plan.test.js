@@ -208,12 +208,11 @@ describe('planificación diaria de estudio', () => {
     });
   });
 
-  it('no programa repasos por vencimientos de tarjetas', () => {
+  it('no programa repasos cuando no hay preguntas vencidas', () => {
     const plan = buildDailyTrainingPlan({
       preferences: { ...testPreferences, activities: ['spacedReviews'] },
       weekday: 6,
       dueCount: 0,
-      cardDueCount: 2,
       failureCount: 0,
       weakTopicCount: 0,
       studiedTopicIds: ['T1.01'],
@@ -226,7 +225,6 @@ describe('planificación diaria de estudio', () => {
       preferences: testPreferences,
       weekday: 4,
       dueCount: 3,
-      cardDueCount: 2,
       failureCount: 4,
       weakTopicCount: 2,
       weakTopicIds: ['T3.02', 'T1.01'],
@@ -246,7 +244,6 @@ describe('planificación diaria de estudio', () => {
       preferences: testPreferences,
       weekday: 4,
       dueCount: 20,
-      cardDueCount: 10,
       failureCount: 8,
       weakTopicCount: 4,
       weakTopicIds: ['T3.02'],

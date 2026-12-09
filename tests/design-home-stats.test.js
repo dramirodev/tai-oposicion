@@ -67,24 +67,18 @@ it('muestra las secciones de progreso y deja cambiar el detalle de evolución', 
   expect(weeks.value).toBe('26');
   expect(document.querySelector('#app').textContent).toContain('Últimas sesiones');
 });
-it('no inventa una previsión FSRS sin muestra de tarjetas', async()=> {
+it('omite las secciones retiradas de tarjetas y previsión FSRS en Progreso', async()=> {
   await routes.stats();
   rtl.fireEvent.click(document.querySelector('[aria-label="Sección de progreso"] button:nth-child(3)'));
-  expect(document.querySelector('#app').textContent).not.toMatch(/retención prevista de tarjetas|FSRS-6 para .*tarjeta/i);
-});
-it('conserva la previsión de tarjetas como estimación con muestra y sin extrapolar al examen', async()=> {
-  store.gradeCard('FC-Q-T1.01-998', 2, Date.now() - 86_400_000);
-  await routes.stats();
-  rtl.fireEvent.click(document.querySelector('[aria-label="Sección de progreso"] button:nth-child(3)'));
-  expect(document.querySelector('#app').textContent).toContain('Estimación FSRS de tarjetas');
-  expect(document.querySelector('#app').textContent).toContain('sobre 1 tarjetas con revisión registrada');
-  expect(document.querySelector('#app').textContent).toContain('No mide retención demostrada del temario');
-  store.resetAll();
+  const text = document.querySelector('#app').textContent;
+  expect(text).not.toContain('Historial de tarjetas');
+  expect(text).not.toContain('Estimación FSRS de tarjetas');
+  expect(text).not.toMatch(/retención prevista de tarjetas|FSRS-6 para .*tarjeta/i);
 });
 it('buscar y navegar no modifica el progreso y una cuenta nueva no recibe la pantalla de la anterior', async()=> {
   store.setSeen(['T1.01']);
   const before=JSON.parse(store.exportAll());
-  const studyData = state => ({ stats: state.stats, sessions: state.sessions, seen: state.seen, reports: state.reports, cards: state.cards });
+  const studyData = state => ({ stats: state.stats, sessions: state.sessions, seen: state.seen, reports: state.reports });
   await routes.temario();
   const search=document.querySelector('#topic-search');
   rtl.fireEvent.change(search, { target: { value: 'ningun-tema-9472' } });

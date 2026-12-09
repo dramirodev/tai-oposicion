@@ -8,10 +8,6 @@ export type Res = 0 | 1 | 2;
 export type StatRec = number[];
 export type StatMap = Record<string, StatRec>;
 
-/** Stable persisted and synchronized card tuple with optional versioned FSRS state. */
-export type CardRec = number[];
-export type CardMap = Record<string, CardRec>;
-
 export type SessionKind = 'sim' | 'rev' | 'test';
 export interface Session {
   interrupted?: boolean;
@@ -47,5 +43,4 @@ export interface AppState {
   cfg: Cfg;
   seen: SeenDoc;
   reports: ReportMap;
-  cards: CardMap;
 }

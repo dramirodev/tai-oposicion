@@ -1,4 +1,4 @@
-// Publica el banco (public/data/*.json) y las tarjetas (public/cards/*.json, como cards_<nombre>) en Firestore como documentos comprimidos: bank/f_<nombre> y bank/meta.
+// Publica el banco (public/data/*.json) y explicaciones en Firestore como documentos comprimidos: bank/f_<nombre> y bank/meta.
 // Solo sube lo que ha cambiado (compara hashes con bank/meta). No necesita dependencias: usa la API REST de Firestore.
 //   ACCESS_TOKEN=$(gcloud auth print-access-token) node scripts/publish_bank.mjs [--dry]
 // La cuenta del token necesita permiso de escritura en Firestore del proyecto (p. ej. propietario). Las reglas no se aplican a IAM.
@@ -24,11 +24,11 @@ export function plan(local, remote) {
 const packDirectory = (dir, prefix = '') => existsSync(dir)
   ? Object.fromEntries(readdirSync(dir).filter(textValue => textValue.endsWith('.json')).sort().map(textValue => [prefix + textValue.slice(0, -5), pack(readFileSync(join(dir, textValue)))]))
   : {};
-/** Banco (`data/*`), tarjetas (`cards_*`) y explicaciones (`explanations_*`): ninguno se despliega ya como JSON estático. */
-export function loadLocal(dir = join(root, 'public', 'data'), cardsDir = join(root, 'public', 'cards'), explanationsDir = join(root, 'public', 'explanations'), approvedRelease) {
+/** Banco (`data/*`) y explicaciones (`explanations_*`): ninguno se despliega ya como JSON estático. */
+export function loadLocal(dir = join(root, 'public', 'data'), explanationsDir = join(root, 'public', 'explanations'), approvedRelease) {
   const bank = packDirectory(dir);
   if (approvedRelease) verifyApprovedBank(bank, approvedRelease);
-  return { ...bank, ...packDirectory(cardsDir, 'cards_'), ...packDirectory(explanationsDir, 'explanations_') };
+  return { ...bank, ...packDirectory(explanationsDir, 'explanations_') };
 }
 
 /** Fail before the first network request and verify the exact bytes that will be published. */
@@ -99,7 +99,7 @@ export async function publish(local, token, dry = false) {
 
 async function main() {
   const manifest = JSON.parse(readFileSync(join(root, 'scripts', 'bank-editorial', 'release.json'), 'utf8'));
-  const local = loadLocal(undefined, undefined, undefined, manifest);
+  const local = loadLocal(undefined, undefined, manifest);
   await publish(local, process.env.ACCESS_TOKEN, process.argv.includes('--dry'));
 }
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch(error => { console.error(error.message); process.exit(1); });

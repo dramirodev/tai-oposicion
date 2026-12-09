@@ -95,11 +95,6 @@ function StatsLegacyPage({ onTopics, query }: { query: MetricsQuery | null; onTo
   return <>
     <section className="card" aria-label="Repaso actual"><h2>Repaso · Ahora</h2><a className="btn sec" href="#/planificacion">Continuar estudio</a><p className="legend">Estado global de todos los temas y orígenes; se mantiene separado de la consulta histórica.</p>
       <p>{snapshot.reviewLoad[0] || 0} preguntas con repaso previsto hoy · {snapshot.failureCount} preguntas en la lista de falladas. Estos estados actuales no pertenecen al periodo histórico seleccionado.</p>
-      {snapshot.cardReviewStatus && <p>Historial de tarjetas conservado: {snapshot.cardReviewStatus.recorded} con registro, {snapshot.cardReviewStatus.dueNow} vencidas y {snapshot.cardReviewStatus.withFsrs} con estado FSRS. No incluye tarjetas nuevas sin historial.</p>}
-      {snapshot.predictedCardRetention ? <details><summary>Estimación FSRS de tarjetas</summary>
-        <p>FSRS-6: estimación del modelo sobre {snapshot.predictedCardRetention.reviewedCards} tarjetas con revisión registrada, suponiendo que no vuelvas a repasarlas. No mide retención demostrada del temario ni probabilidad de aprobar.</p>
-        <ul>{snapshot.predictedCardRetention.points.map(point => <li key={point.days}>Dentro de {point.days} días: {(100 * point.recallProbability).toLocaleString('es-ES', { maximumFractionDigits: 1 })} % de recuerdo estimado en esa muestra de tarjetas.</li>)}</ul>
-      </details> : <p className="legend">Sin muestra FSRS para estimar recuerdo de tarjetas.</p>}
     </section>
     <h2>Histórico acumulado y herramientas</h2>
     <p className="legend">Los agregados antiguos no conservan la fecha de cada respuesta. Estas herramientas muestran su ámbito acumulado o su propio periodo, indicado en cada vista; no se suman al resumen detallado.</p>

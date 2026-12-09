@@ -23,7 +23,6 @@ import type { RunCfg } from '../study/study-engine-composition.js';
 import { hashPath } from '../../../shared/navigation/paths.js';
 import { getProgressStatistics } from '../../../core/application/stats/get-progress-statistics.js';
 import { slowestQuestions } from '../../../core/domain/study-analytics.js';
-import { forecastCardRetention } from '../../../adapters/local/fsrs-card-scheduler.js';
 import type { StudyQuestionMetaEntry } from '../../../core/domain/study-catalog.js';
 import type { LegacySession } from '../../../features/stats/analytics-mapper.js';
 import { toLegacyStatsSession } from '../../../features/stats/stats-session-mapper.js';
@@ -128,7 +127,7 @@ export function createStatsServices(actions: StatsActions, progressRepository: P
     },
     async load(): Promise<StatsSnapshot> {
       const account = studyProgress.accountId();
-      const [index, questionMetadata, domainSessions, cardReviews] = await Promise.all([studyQuestionCatalog.getIndex(), studyQuestionCatalog.getMetadata(), progressRepository.getSessions(), progressRepository.getCardReviews()]);
+      const [index, questionMetadata, domainSessions] = await Promise.all([studyQuestionCatalog.getIndex(), studyQuestionCatalog.getMetadata(), progressRepository.getSessions()]);
       if (account !== studyProgress.accountId()) throw new Error('La cuenta cambió mientras se cargaban las estadísticas.');
       const metadata = Object.fromEntries(Object.entries(questionMetadata).flatMap(([id, entry]) => {
         if (!Array.isArray(entry)) return [];
@@ -140,12 +139,11 @@ export function createStatsServices(actions: StatsActions, progressRepository: P
       const sessionTopics = new Map(domainSessions.map(session => [session.id, Object.keys(session.topicResults)]));
       sessionsForComparison = domainSessions.map(toLegacyStatsSession);
       const sessions = sessionsForComparison.slice(0, 12).map(session => ({ ...session, topicIds: sessionTopics.get(session.id) ?? [], scorePending: session.scorePending }));
-      const predictedCardRetention = forecastCardRetention(Object.values(cardReviews), studyQuestionCatalog.now());
       const speed = progress.speed;
       const domains = (await dominioTemas(index)).map(topic => ({ id: topic.id, name: topic.nombre, accuracy: topic.prec, days: topic.dias, status: topic.est as StatsSnapshot['domains'][number]['status'], reason: topic.why, due: topic.due, score: topic.score }));
       const simulations = simHistory(sessionsForComparison).map(session => ({ id: session.id, ts: session.ts, topicIds: sessionTopics.get(session.id) ?? [], nota: session.nota, part: session.part, dNota: session.dNota, a: session.a, f: session.f, b: session.b, secs: session.secs, ...(session.scoringPolicy ? { scoringPolicy: session.scoringPolicy } : {}) }));
       if (account !== studyProgress.accountId()) throw new Error('La cuenta cambió mientras se cargaban las estadísticas.');
-      return { generatedAt: studyQuestionCatalog.now(), answers: progress.answers, correct: progress.correct, accuracy: progress.accuracy, topics: progress.topics, weakTopics: progress.weakTopics, failureCount: falladasIds().length, sessions, reviewLoad: progress.reviewLoad, cardReviewStatus: { recorded: Object.keys(cardReviews).length, dueNow: Object.values(cardReviews).filter(card => card.dueAt <= studyQuestionCatalog.now()).length, withFsrs: Object.values(cardReviews).filter(card => card.fsrs).length }, predictedCardRetention, failureReasons: progress.failureReasons, lucky: progress.lucky, speed: { count: speed.count, total: speed.total, percent: speed.percent },
+      return { generatedAt: studyQuestionCatalog.now(), answers: progress.answers, correct: progress.correct, accuracy: progress.accuracy, topics: progress.topics, weakTopics: progress.weakTopics, failureCount: falladasIds().length, sessions, reviewLoad: progress.reviewLoad, failureReasons: progress.failureReasons, lucky: progress.lucky, speed: { count: speed.count, total: speed.total, percent: speed.percent },
         trapRates: Object.entries(progress.traps).filter(([, row]) => row[0] >= 5).map(([id, row]) => ({ id, label: TRAMPAS[id] || id, attempts: row[0], failures: row[1], rate: percentage(row[1], row[0]) })).sort((a, b) => b.rate - a.rate),
         origins: Object.entries(progress.origins).map(([id, row]) => ({ label: ORIGEN[id] || id, answers: row[0], accuracy: percentage(row[1], row[0]) })),
         types: Object.entries(progress.types).map(([id, row]) => ({ id, label: TIPOS[id] || id, answers: row[0], accuracy: percentage(row[1], row[0]) })), domains,

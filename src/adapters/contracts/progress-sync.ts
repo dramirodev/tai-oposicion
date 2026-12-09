@@ -1,4 +1,4 @@
-import type { CardMap, ReportMap, SeenDoc, Session, StatMap, StatRec } from './progress-data.js';
+import type { ReportMap, SeenDoc, Session, StatMap, StatRec } from './progress-data.js';
 
 /** Callbacks used by local progress storage to notify the Firebase sync adapter. */
 export interface ProgressSyncCallbacks {
@@ -6,7 +6,6 @@ export interface ProgressSyncCallbacks {
   pushSession?(session: Session): void;
   pushSeen?(seen: SeenDoc): void;
   pushReports?(reports: ReportMap): void;
-  pushCards?(cards: CardMap): void;
   pushImport?(): void;
 }
 
@@ -23,9 +22,6 @@ export interface ProgressSyncStore {
   getSeenDoc(): SeenDoc;
   mergeReports(value: unknown): boolean;
   getReports(): ReportMap;
-  mergeCards(value: unknown): boolean;
-  getCardsDoc(): CardMap;
-  cleanCards(value: unknown): CardMap;
   getStats(): StatMap;
   needsSync(local: StatRec, remote?: StatRec): boolean;
   takeDirty(): Set<string>;

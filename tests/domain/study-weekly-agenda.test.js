@@ -82,7 +82,7 @@ describe('propuesta semanal persistida', () => {
     const agenda = { ...emptyWeeklyStudyAgenda(), revision:5, updatedAt:100, items:[existing] };
     const preferences = { ...DEFAULT_TRAINING_PREFERENCES, academyTopicOrderIds:['T1.01', 'T19.01', 'T99.01', 'T20.01'], calendarEvents:[{ id:'class-morning', kind:'unavailable', title:'Ausencia', startDate:'2026-11-11', endDate:'2026-11-11', createdAt:1, updatedAt:1 }] };
     const proposal = proposeWeeklyAgendaPlan({ agenda, targetWeekStart:'2026-11-09', todayKey:'2026-11-02', preferences,
-      catalogTopics:[{ id:'T1.01', name:'Primero' }, { id:'T19.01', name:'Futuro 19' }, { id:'T20.01', name:'Futuro 20' }, { id:'T2.01', name:'Visto' }], studiedTopicIds:['T2.01'], dueCount:5, cardDueCount:2, failureCount:3, weakTopicCount:1, weakTopicIds:['T2.01'], topicReviewEvidence:[], scheduledActivities:[] });
+      catalogTopics:[{ id:'T1.01', name:'Primero' }, { id:'T19.01', name:'Futuro 19' }, { id:'T20.01', name:'Futuro 20' }, { id:'T2.01', name:'Visto' }], studiedTopicIds:['T2.01'], dueCount:5, failureCount:3, weakTopicCount:1, weakTopicIds:['T2.01'], topicReviewEvidence:[], scheduledActivities:[] });
     expect(proposal?.plannedNewTopicIds).toEqual(['T1.01', 'T19.01', 'T20.01']);
     expect(proposal?.missingTopicIds).toEqual(['T99.01']);
     expect(proposal?.skippedDays).toContainEqual({ dateKey:'2026-11-11', reason:'rest' });
@@ -94,8 +94,8 @@ describe('propuesta semanal persistida', () => {
   it('no programa práctica cuya modalidad no figura en el manifiesto y conserva contenido nuevo', () => {
     const preferences = { ...DEFAULT_TRAINING_PREFERENCES, academyTopicOrderIds:['T19.01'] };
     const proposal = proposeWeeklyAgendaPlan({ agenda:emptyWeeklyStudyAgenda(), targetWeekStart:'2026-11-09', todayKey:'2026-11-02', preferences,
-      catalogTopics:[{ id:'T19.01', name:'Tema futuro' }, { id:'T1.01', name:'Tema visto' }], studiedTopicIds:['T1.01'], dueCount:4, cardDueCount:2, failureCount:2, weakTopicCount:1, weakTopicIds:['T1.01'], topicReviewEvidence:[], scheduledActivities:[],
-      contentInventory:{ questionTopicIds:[], cardTopicIds:null },
+      catalogTopics:[{ id:'T19.01', name:'Tema futuro' }, { id:'T1.01', name:'Tema visto' }], studiedTopicIds:['T1.01'], dueCount:4, failureCount:2, weakTopicCount:1, weakTopicIds:['T1.01'], topicReviewEvidence:[], scheduledActivities:[],
+      contentInventory:{ questionTopicIds:[] },
     });
     expect(proposal?.contentInventoryStatus).toBe('manifest');
     expect(proposal?.items.some(item => item.kind === 'newContent' && item.topicIds[0] === 'T19.01')).toBe(true);
@@ -107,7 +107,7 @@ describe('propuesta semanal persistida', () => {
   it('usa la brecha global para proponer una introducción extra en consolidación, sin cambiar la rutina guardada', () => {
     const preferences = { ...DEFAULT_TRAINING_PREFERENCES, academyTopicOrderIds:['T1.01', 'T19.01', 'T20.01'] };
     const proposal = proposeWeeklyAgendaPlan({ agenda:emptyWeeklyStudyAgenda(), targetWeekStart:'2026-11-09', todayKey:'2026-11-02', preferences,
-      catalogTopics:[{ id:'T1.01', name:'Primero' }, { id:'T19.01', name:'Futuro 19' }, { id:'T20.01', name:'Futuro 20' }, { id:'T2.01', name:'Visto' }], studiedTopicIds:['T2.01'], dueCount:0, cardDueCount:0, failureCount:0, weakTopicCount:0, weakTopicIds:[], topicReviewEvidence:[], scheduledActivities:[], horizonCapacityGap:1,
+      catalogTopics:[{ id:'T1.01', name:'Primero' }, { id:'T19.01', name:'Futuro 19' }, { id:'T20.01', name:'Futuro 20' }, { id:'T2.01', name:'Visto' }], studiedTopicIds:['T2.01'], dueCount:0, failureCount:0, weakTopicCount:0, weakTopicIds:[], topicReviewEvidence:[], scheduledActivities:[], horizonCapacityGap:1,
     });
     expect(proposal?.acceleratedNewTopicIds).toEqual(['T20.01']);
     expect(proposal?.horizonCapacityGapBefore).toBe(1);

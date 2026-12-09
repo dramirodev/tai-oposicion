@@ -471,7 +471,7 @@ export function PlanningPage() {
     const proposal = proposeWeeklyAgendaPlan({
       agenda:weeklyAgenda, targetWeekStart:weekStart, todayKey, preferences:settings.training,
       catalogTopics:(settings.index?.topics ?? []).map(topic => ({ id:topic.id, name:topic.name })),
-      studiedTopicIds:seenTopicIds, dueCount:planningOverview.trainingDue.questions, cardDueCount:planningOverview.trainingDue.cards,
+      studiedTopicIds:seenTopicIds, dueCount:planningOverview.trainingDue.questions,
       failureCount:planningOverview.trainingFailures ?? 0, weakTopicCount:planningOverview.weakTopics, weakTopicIds:planningOverview.weakTopicIds ?? [],
       topicReviewEvidence:planningOverview.topicReviewEvidence ?? [], scheduledActivities, contentInventory:planningOverview.studyContentInventory,
       horizonCapacityGap:buildStudyHorizonSummary({

@@ -48,7 +48,8 @@ it('keeps the committed sample in sync with the generator', () => {
 it('does not deploy the full bank, the scenarios or the cards, but keeps what guests need', () => {
   for (const file of topicFiles) expect(hostingIgnored(`data/${file}`), file).toBe(true);
   expect(hostingIgnored('data/supuestos.json')).toBe(true);
-  for (const file of readdirSync('public/cards')) expect(hostingIgnored(`cards/${file}`), file).toBe(true);
+  expect(hostingIgnored('cards/index.json')).toBe(true);
+  expect(hostingIgnored('cards/T1.01.json')).toBe(true);
   for (const file of readdirSync('public/explanations')) expect(hostingIgnored(`explanations/${file}`), file).toBe(true);
   for (const file of ['data/index.json', 'data/meta.json', 'sw.js', 'index.html', ...topicFiles.map(topic => `sample/${topic}`)]) {
     expect(hostingIgnored(file), file).toBe(false);
@@ -63,18 +64,19 @@ it('does not precache private files in the service worker shell, which would bre
   }
 });
 
-it('publishes the bank and the cards to Firestore without name collisions', () => {
+it('publishes the bank and explanations to Firestore without name collisions', () => {
   const published = Object.keys(loadLocal());
 
-  expect(published).toEqual(expect.arrayContaining(['index', 'meta', 'supuestos', 'T1.01', 'cards_index', 'cards_T1.01', 'explanations_index']));
+  expect(published).toEqual(expect.arrayContaining(['index', 'meta', 'supuestos', 'T1.01', 'explanations_index']));
+  expect(published.some(name => name.startsWith('cards_'))).toBe(false);
   expect(new Set(published).size).toBe(published.length);
   expect(published.some(name => name.startsWith('sample'))).toBe(false);
 });
 
-it('still publishes the bank when there are no cards or explanations directories', () => {
+it('still publishes the bank when there is no explanations directory', () => {
   const root = mkdtempSync(join(tmpdir(), 'tai-publish-')), data = join(root, 'data');
   mkdirSync(data);
   writeFileSync(join(data, 'T1.01.json'), '[]');
 
-  expect(Object.keys(loadLocal(data, join(root, 'cards'), join(root, 'explanations')))).toEqual(['T1.01']);
+  expect(Object.keys(loadLocal(data, join(root, 'explanations')))).toEqual(['T1.01']);
 });

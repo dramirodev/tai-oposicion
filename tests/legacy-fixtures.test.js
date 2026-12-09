@@ -33,18 +33,17 @@ afterEach(() => {
 });
 
 describe('fixtures de compatibilidad anteriores al historial por intento', () => {
-  it('importa y vuelve a exportar tai.v1 conservando estadísticas, sesiones, tarjetas y temas vistos', () => {
+  it('importa y vuelve a exportar tai.v1 ignorando tarjetas retiradas y conservando estadísticas, sesiones y temas vistos', () => {
     store.importAll(JSON.stringify(progressFixture));
 
     expect(store.rec('TAI2024B-P1-01')).toEqual(progressFixture.stats['TAI2024B-P1-01']);
     expect(store.getSessions()).toHaveLength(1);
-    expect(store.getCardsDoc()['FC-Q-TAI2024B-P1-01']).toEqual(progressFixture.cards['FC-Q-TAI2024B-P1-01']);
     expect(store.getSeen()).toEqual(['T1.01']);
 
     const exported = JSON.parse(store.exportAll());
     expect(exported.stats).toEqual(progressFixture.stats);
     expect(exported.sessions).toEqual(progressFixture.sessions);
-    expect(exported.cards).toEqual(progressFixture.cards);
+    expect(exported.cards).toBeUndefined();
   });
 
   it('caduca una respuesta antigua sin clave verificable y mantiene su progreso histórico', async () => {

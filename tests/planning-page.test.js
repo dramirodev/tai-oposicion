@@ -28,7 +28,7 @@ function servicesFor(overview, overrides = {}) {
 const overview = (trainingPlan = newTopicPlan, extra = {}) => ({
   completedSessions:0, blocks:[], seen:0, total:100, answers:0, streak:0, daysToExam:null, due:0,
   quickCount:5, slowCount:0, failures:0, studiedTopics:0, studiedTopicDetails:[], topicCount:36, weakTopics:0,
-  masteredTopics:0, assessedTopics:0, trainingDue:{ cards:0, questions:0 }, trainingPlan, trainingSession:null,
+  masteredTopics:0, assessedTopics:0, trainingDue:{ questions:0 }, trainingPlan, trainingSession:null,
   nextNewTopic:{ id:'T1.01', name:'Organización del Estado' }, ...extra,
 });
 

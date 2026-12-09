@@ -13,7 +13,6 @@ import { calculateTrapRates, selectTrapQuestions } from '../src/core/domain/trap
 import { ERROR_REPORT_REASONS as MOTIVOS, FAILURE_REASONS as MOTIVOS_FALLO, UI_ZOOMS as ZOOMS } from '../src/shared/presentation/study-labels.js';
 import { normalizeUiPreferences as normUi } from '../src/shared/presentation/ui-preferences.js';
 import { swipeDirection as swipeDir, studyKeyAction as keyAction } from '../src/shared/ui/study-input.js';
-import { cardFromFailedQuestion as cardFromQuestion } from '../src/app/composition/cards/cards-composition.js';
 import { hiliteHtml, claveSpans, richHtml, todoCodigo } from '../src/shared/presentation/study-text.js';
 import { asksForNegativeOption as pideNegativa, minimumReadingSeconds as minLectura } from '../src/core/domain/reading-strategy.js';
 
@@ -338,13 +337,6 @@ describe('no lo sabía y suerte', () => {
       { id: 'd', lastOutcome: 1, lastReasonCode: 0 },
     ];
     expect(countFailureReasons(st)).toEqual([0, 0, 0, 0, 0, 1, 0, 0]); expect(countLuckyCorrectAnswers(st)).toBe(1);
-  });
-});
-
-describe('tarjetas: conversión desde fallo', () => {
-  it('cardFromQuestion usa la opción correcta, la nota y la cita', () => {
-    const c = cardFromQuestion({ i: 'q1', t: 'T1.01', q: '¿X?', a: ['a', 'b', 'c', 'd'], c: 2, n: 'nota', u: 'Art. 1' });
-    expect(c).toMatchObject({ id: 'FC-Q-q1', t: 'T1.01', q: '¿X?', a: 'c', nota: 'nota', ref: 'Art. 1', src: 'fallo' });
   });
 });
 

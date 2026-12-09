@@ -192,14 +192,13 @@ export function proposeWeeklyAgendaPlan(input: {
   catalogTopics: readonly { id: string; name: string }[];
   studiedTopicIds: readonly string[];
   dueCount: number;
-  cardDueCount: number;
   failureCount: number;
   weakTopicCount: number;
   weakTopicIds: readonly string[];
   topicReviewEvidence: readonly TopicReviewEvidence[];
   scheduledActivities: readonly ScheduledStudyActivity[];
   /** Topic-level availability from loaded manifests; it is not proof of official syllabus coverage. */
-  contentInventory?: { questionTopicIds: readonly string[] | null; cardTopicIds: readonly string[] | null };
+  contentInventory?: { questionTopicIds: readonly string[] | null };
   /** Remaining optimistic topic-slot deficit from the global horizon; null means unknown. */
   horizonCapacityGap?: number | null;
 }): WeeklyAgendaPlanProposal | null {
@@ -217,7 +216,7 @@ export function proposeWeeklyAgendaPlan(input: {
   const omittedContentActivities: { dateKey: string; kind: WeeklyAgendaKind; topicIds: readonly string[] }[] = [];
   const acceleratedNewTopicIds: string[] = [];
   const skippedDays: { dateKey: string; reason: 'past' | 'rest' | 'unavailable' | 'no-capacity' | 'no-activities' | 'no-content' }[] = [];
-  let dueCount = Math.max(0, input.dueCount), cardDueCount = Math.max(0, input.cardDueCount), failureCount = Math.max(0, input.failureCount);
+  let dueCount = Math.max(0, input.dueCount), failureCount = Math.max(0, input.failureCount);
   let idSequence = 0;
   const reviewTopics = [...new Set([...input.weakTopicIds, ...studied])].slice(0, 20);
   const existingSlots = input.agenda.items.filter(item => item.weekStart === input.targetWeekStart).length;
@@ -252,7 +251,7 @@ export function proposeWeeklyAgendaPlan(input: {
     };
     const dailyPlan = buildDailyTrainingPlan({
       preferences:dayPreferences, weekday:new Date(`${dateKey}T12:00:00`).getDay(), dateKey,
-      dueCount, cardDueCount, failureCount, weakTopicCount:input.weakTopicCount, weakTopicIds:input.weakTopicIds,
+      dueCount, failureCount, weakTopicCount:input.weakTopicCount, weakTopicIds:input.weakTopicIds,
       studiedTopicIds:studied,
       nextNewTopic:nextTopic ? { topicId:nextTopic.id, topicName:nextTopic.name } : undefined,
       topicReviewEvidence:input.topicReviewEvidence,
@@ -302,7 +301,7 @@ export function proposeWeeklyAgendaPlan(input: {
       plannedNewTopicIds.push(newTopic);
       if (accelerateNewContent) acceleratedNewTopicIds.push(newTopic);
     }
-    if (uniqueMapped.some(item => item.kind === 'spacedReviews')) { dueCount = 0; cardDueCount = 0; }
+    if (uniqueMapped.some(item => item.kind === 'spacedReviews')) { dueCount = 0; }
     if (uniqueMapped.some(item => item.kind === 'failures')) failureCount = 0;
   }
   const inventoryStatuses = input.contentInventory ? [input.contentInventory.questionTopicIds].map(value => value === null ? 'unavailable' : 'manifest') : [];

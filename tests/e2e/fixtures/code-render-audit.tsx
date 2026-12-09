@@ -15,7 +15,6 @@ interface BankQuestion {
 }
 interface Topic { id: string; }
 interface Scenario { texto: string; conv?: string; q: BankQuestion[]; }
-interface CardRecord { id: string; t: string; q: string; a: string; ref?: string; nota?: string; cp?: string; supTexto?: string; }
 interface ExplanationDto { i: string; }
 interface AuditField {
   name: string;
@@ -30,7 +29,7 @@ interface AuditField {
 interface AuditRecord {
   path: string;
   id: string;
-  kind: 'question' | 'scenario' | 'card' | 'explanation';
+  kind: 'question' | 'scenario' | 'explanation';
   origin?: string;
   fields: AuditField[];
   explanationHtml?: string;
@@ -136,10 +135,6 @@ function AuditFieldView({ field, letter }: { field: AuditField; letter?: string 
   if (field.name === 'cita_feedback') return <div className="cita">{content}</div>;
   if (field.name === 'contexto') return <div className="ctx pre">{content}</div>;
   if (field.name === 'texto_supuesto') return <details className="sup scenario-context" open><summary>Enunciado del supuesto</summary><div className="pre">{content}</div></details>;
-  if (field.name === 'pregunta') return <div className="enun pre">{content}</div>;
-  if (field.name === 'respuesta') return <div className="card-answer mt-1.5 p-5 rounded-md bg-[color:var(--okbg)] border border-[color:var(--good-line)]"><small className="block normal-case tracking-normal text-[length:var(--fs-xs)] !text-[color:var(--good-ink)] mb-1 !font-semibold">Respuesta</small><div className="pre text-[length:var(--fs-xl)] font-medium leading-[1.6]">{content}</div></div>;
-  if (field.name === 'referencia') return <div className="cita"><span>Temario</span>{content}</div>;
-  if (field.name === 'nota') return <div className="cita"><span>Nota</span>{content}</div>;
   return content;
 }
 
@@ -154,10 +149,6 @@ function RenderedRecord({ record }: { record: AuditRecord }) {
       {record.fields.filter(field => field.name === 'enunciado').map(field => <AuditFieldView key={field.name} field={field} />)}
       <div className="opts">{record.fields.filter(field => field.name.startsWith('opcion_')).map((field, index) => <AuditFieldView key={field.name} field={field} letter={'ABCD'[index] || String(index + 1)} />)}</div>
       {record.fields.filter(field => !field.name.startsWith('opcion_') && field.name !== 'enunciado').map(field => <AuditFieldView key={field.name} field={field} />)}
-    </>}
-    {record.kind === 'card' && <>
-      {record.fields.filter(field => ['pregunta', 'texto_supuesto', 'contexto'].includes(field.name)).map(field => <AuditFieldView key={field.name} field={field} />)}
-      {record.fields.filter(field => ['respuesta', 'nota', 'referencia'].includes(field.name)).map(field => <AuditFieldView key={field.name} field={field} />)}
     </>}
   </article>;
 }
@@ -176,12 +167,10 @@ async function loadAudit(): Promise<{ records: AuditRecord[]; summary: AuditSumm
   const index = await getJson<{ temas: Topic[] }>('/data/index.json');
   const topicData = await Promise.all(index.temas.map(async topic => ({ path: `public/data/${topic.id}.json`, rows: await getJson<BankQuestion[]>(`/data/${topic.id}.json`) })));
   const scenarios = await getJson<Record<string, Scenario>>('/data/supuestos.json');
-  const cardsIndex = await getJson<{ temas: Record<string, number> }>('/cards/index.json');
-  const cardData = await Promise.all(Object.keys(cardsIndex.temas).map(async id => ({ path: `public/cards/${id}.json`, rows: await getJson<CardRecord[]>(`/cards/${id}.json`) })));
   const explanations = await getJson<ExplanationDto[]>('/explanations/index.json');
   const scenarioById = scenarios;
   const records: AuditRecord[] = [];
-  const summary: AuditSummary = { scannedFiles: topicData.length + 1 + cardData.length + 1, records: {}, originCounts: {}, fieldsScanned: 0, fieldsWithCode: 0, fragmentCount: 0, recordsWithCode: 0, byField: {}, bySource: {}, byLanguage: {}, codeCases: [] };
+  const summary: AuditSummary = { scannedFiles: topicData.length + 1 + 1, records: {}, originCounts: {}, fieldsScanned: 0, fieldsWithCode: 0, fragmentCount: 0, recordsWithCode: 0, byField: {}, bySource: {}, byLanguage: {}, codeCases: [] };
   const append = (record: AuditRecord) => {
     summary.records[record.kind] = (summary.records[record.kind] || 0) + 1;
     if (record.origin) summary.originCounts[record.origin] = (summary.originCounts[record.origin] || 0) + 1;
@@ -214,10 +203,6 @@ async function loadAudit(): Promise<{ records: AuditRecord[]; summary: AuditSumm
       append({ path: 'public/data/supuestos.json', id: question.i, kind: 'question', origin: question.o, fields: questionFields(question, scenario.texto) });
     }
   }
-  for (const { path, rows } of cardData) for (const card of rows) {
-    const fields = [markupField('pregunta', card.q), markupField('respuesta', card.a), markupField('referencia', card.ref), markupField('nota', card.nota), markupField('contexto', card.cp), markupField('texto_supuesto', card.supTexto)].filter((field): field is AuditField => field !== null);
-    append({ path, id: card.id, kind: 'card', origin: card.src, fields });
-  }
   for (const raw of explanations) {
     const mapped = explanationDomainMapper.toDomain(raw);
     if (!mapped.ok) throw new Error(`Explicación inválida ${raw.i}: ${mapped.reason}`);
@@ -226,7 +211,6 @@ async function loadAudit(): Promise<{ records: AuditRecord[]; summary: AuditSumm
   }
   summary.records.question = topicData.reduce((total, topic) => total + topic.rows.length, 0) + scenarioQuestionCount;
   summary.records.scenario = Object.keys(scenarios).length;
-  summary.records.card = cardData.reduce((total, topic) => total + topic.rows.length, 0);
   summary.records.explanation = explanations.length;
   summary.originCounts.O = topicData.flatMap(topic => topic.rows).concat(Object.values(scenarios).flatMap(scenario => scenario.q)).filter(q => q.o === 'O').length;
   summary.originCounts.A = topicData.flatMap(topic => topic.rows).filter(q => q.o === 'A').length;

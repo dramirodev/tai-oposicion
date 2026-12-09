@@ -144,7 +144,6 @@ export function buildDailyTrainingPlan(input: {
   preferences: TrainingPreferences;
   weekday: number;
   dueCount: number;
-  cardDueCount?: number;
   failureCount: number;
   weakTopicCount: number;
   weakTopicIds?: readonly string[];

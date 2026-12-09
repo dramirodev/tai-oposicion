@@ -1,11 +1,8 @@
-import type { CardReview, ErrorReport, MappingResult, Preferences, QuestionStats, SessionResult } from '../../core/domain/entities.js';
+import type { ErrorReport, MappingResult, Preferences, QuestionStats, SessionResult } from '../../core/domain/entities.js';
 import type { ProgressRepository } from '../../core/ports/ProgressRepository.js';
 import type { QuizProgressGateway } from '../../core/ports/QuizProgressGateway.js';
 import type { StudyProgressGateway } from '../../core/ports/StudyProgressGateway.js';
-import type { CardProgressGateway } from '../../core/ports/CardProgressGateway.js';
 import * as store from './local-progress-store.js';
-import { cardMapper } from './mappers/card.js';
-import { previewCardWithFsrs } from './fsrs-card-scheduler.js';
 import { preferencesMapper } from './mappers/preferences.js';
 import { reportMapper } from './mappers/report.js';
 import { sessionMapper } from './mappers/session.js';
@@ -43,29 +40,6 @@ function mapStatistics(record: unknown): QuestionStats | undefined {
   const result = statsMapper.toDomain(record);
   return result.ok ? result.value : undefined;
 }
-
-function mapCardReviews(records: Readonly<Record<string, unknown>>): Record<string, CardReview> {
-  return mapRecord(records, (_id, record) => cardMapper.toDomain(record), 'cards');
-}
-
-/** Typed card-session boundary; historical card tuples stay inside the local adapter. */
-export const localCardProgressGateway: CardProgressGateway = {
-  getCardReviews: () => mapCardReviews(store.getCards()),
-  getCardReview(cardId) {
-    const record = store.cardRec(cardId);
-    if (!record) return undefined;
-    const result = cardMapper.toDomain(record);
-    if (result.ok) return result.value;
-    console.warn(`Progreso local cards.${cardId}: ${result.reason}`);
-    return undefined;
-  },
-  getSeenTopics: store.getSeen,
-  previewReviewDate(cardId, grade, timestamp) {
-    return previewCardWithFsrs(this.getCardReview(cardId), grade, timestamp);
-  },
-  gradeCard(cardId, grade, timestamp) { store.gradeCard(cardId, grade, timestamp); },
-  removeCard: store.removeCard,
-};
 
 /** Synchronous typed API needed by the study engine while a question is active. */
 export const localStudyProgressGateway: StudyProgressGateway = {
@@ -181,19 +155,6 @@ export const localProgressRepository: ProgressRepository = {
   async saveReports(reports: Readonly<Record<string, ErrorReport>>) {
     const records = Object.fromEntries(Object.entries(reports).map(([id, report]) => [id, reportMapper.toDto(report)]));
     store.mergeReports(records);
-  },
-
-  async getCardReviews() {
-    return localCardProgressGateway.getCardReviews();
-  },
-
-  async getCardReview(cardId: string) {
-    return localCardProgressGateway.getCardReview(cardId);
-  },
-
-  async saveCardReviews(reviews: Readonly<Record<string, CardReview>>) {
-    const records = Object.fromEntries(Object.entries(reviews).map(([id, review]) => [id, cardMapper.toDto(review)]));
-    store.mergeCards(records);
   },
 
   subscribe(listener) {

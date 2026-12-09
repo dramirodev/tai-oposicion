@@ -33,7 +33,6 @@ jobs:
           LINT_BASE_REF: ${{ github.event.pull_request.base.sha }}
           ARCHITECTURE_BASE_REF: ${{ github.event.pull_request.base.sha }}
       - run: npm run build
-      - run: node scripts/validate_cards.mjs
       - name: Preparar mirrors oficiales de Ubuntu
         run: |
           if [ -f /etc/apt/apt-mirrors.txt ]; then

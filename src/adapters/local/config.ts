@@ -30,7 +30,6 @@ const schemas: Record<string, { defaults: Record<string, unknown>; fields: Recor
   sim: { defaults: { n: 80, min: 90, o: ['O', 'G'], parte2: true, scope: 'vistos' }, fields: {
     n: oneOf([40, 80]), min: integer(1, 180), o: origins, parte2: bool, scope,
   } },
-  cardsc: { defaults: { n: 20, scope: 'vistos' }, fields: { n: oneOf([10, 20, 30]), scope } },
   evo: { defaults: { m: 'acierto', f: 'g', w: 12, tabla: false }, fields: {
     m: oneOf(['acierto', 'tiempo']), f: (value: unknown) => typeof value === 'string' && /^(g|t:T\d+\.\d{2}|k:[DICK])$/.test(value), w: oneOf([8, 12, 26]), tabla: bool,
   } },

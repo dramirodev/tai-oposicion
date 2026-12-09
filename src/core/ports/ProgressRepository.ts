@@ -1,4 +1,4 @@
-import type { CardReview, ErrorReport, Preferences, QuestionStats, SessionResult } from '../domain/entities.js';
+import type { ErrorReport, Preferences, QuestionStats, SessionResult } from '../domain/entities.js';
 
 export interface ProgressRepository {
   getStats(): Promise<Readonly<Record<string, QuestionStats>>>;
@@ -12,8 +12,5 @@ export interface ProgressRepository {
   saveSeenTopics(topicIds: readonly string[]): Promise<void>;
   getReports(): Promise<Readonly<Record<string, ErrorReport>>>;
   saveReports(reports: Readonly<Record<string, ErrorReport>>): Promise<void>;
-  getCardReviews(): Promise<Readonly<Record<string, CardReview>>>;
-  getCardReview(cardId: string): Promise<CardReview | undefined>;
-  saveCardReviews(reviews: Readonly<Record<string, CardReview>>): Promise<void>;
   subscribe(listener: () => void): () => void;
 }

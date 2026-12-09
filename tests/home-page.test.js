@@ -15,7 +15,7 @@ it('keeps guest quick-session actions single-flight and hides restricted trainin
   const services = { home: {
     accountId: () => null, authResolved: () => true, subscribe: () => () => {}, getActiveStudy: () => null,
     getAccess: () => ({ full: false, level: 'invitado', greeting: 'Hola', state: 'sin sesión', configured: false, signedIn: false, pendingRequests: 0 }),
-    loadOverview: async () => ({ completedSessions:0,blocks:[], seen:0,total:100,answers:0,streak:0,daysToExam:null,due:0,cardsDue:0,quickCount:5,slowCount:0,failures:0,studiedTopics:0,topicCount:36,weakTopics:0,masteredTopics:0,trainingPlan:restPlan,trainingSession:null }), quickSession,
+    loadOverview: async () => ({ completedSessions:0,blocks:[], seen:0,total:100,answers:0,streak:0,daysToExam:null,due:0,quickCount:5,slowCount:0,failures:0,studiedTopics:0,topicCount:36,weakTopics:0,masteredTopics:0,trainingPlan:restPlan,trainingSession:null }), quickSession,
     startTrainingSession: vi.fn(), startTrainingActivity: vi.fn(), completeTrainingActivity: vi.fn(),
   }};
   renderApp(createElement(HomePage), { services });
@@ -34,7 +34,7 @@ it('shows the domain summary when every assessed topic is still yellow', async (
   const services = { home: {
     accountId: () => null, authResolved: () => true, subscribe: () => () => {}, getActiveStudy: () => null,
     getAccess: () => ({ full: true, level: 'propietario', greeting: 'Hola', state: 'sincronizado', configured: true, signedIn: true, pendingRequests: 0 }),
-    loadOverview: async () => ({ completedSessions:0,blocks:[{ name: 'Bloque I', total:11, assessed:2, mastered:0 }], seen:1,total:100,answers:4,streak:0,daysToExam:null,due:0,cardsDue:0,quickCount:5,slowCount:0,failures:0,studiedTopics:0,topicCount:36,weakTopics:0,masteredTopics:0,assessedTopics:2,trainingPlan:{ weekday:2,minutes:40,restDay:false,activities:[{activity:'topicTest',minutes:25,reason:'weak-topics'},{activity:'spacedReviews',minutes:15,reason:'due-reviews'}] }, trainingSession:null }), quickSession: async () => {}, startReview: async () => {}, startTrainingSession: vi.fn(), startTrainingActivity: vi.fn(), completeTrainingActivity: vi.fn(),
+    loadOverview: async () => ({ completedSessions:0,blocks:[{ name: 'Bloque I', total:11, assessed:2, mastered:0 }], seen:1,total:100,answers:4,streak:0,daysToExam:null,due:0,quickCount:5,slowCount:0,failures:0,studiedTopics:0,topicCount:36,weakTopics:0,masteredTopics:0,assessedTopics:2,trainingPlan:{ weekday:2,minutes:40,restDay:false,activities:[{activity:'topicTest',minutes:25,reason:'weak-topics'},{activity:'spacedReviews',minutes:15,reason:'due-reviews'}] }, trainingSession:null }), quickSession: async () => {}, startReview: async () => {}, startTrainingSession: vi.fn(), startTrainingActivity: vi.fn(), completeTrainingActivity: vi.fn(),
   }};
   renderApp(createElement(HomePage), { services });
   await vi.waitFor(() => expect(document.querySelector('.home-domain')).toBeInTheDocument());

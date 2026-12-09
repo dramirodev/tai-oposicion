@@ -34,7 +34,6 @@ test('Shiki presenta todos los fragmentos reales del banco, supuestos, tarjetas 
   });
   expect(summary.records.question).toBe(15_661 + 417);
   expect(summary.records.scenario).toBe(32);
-  expect(summary.records.card).toBe(1_410);
   expect(summary.records.explanation).toBeGreaterThan(0);
   expect(summary.fieldsScanned).toBeGreaterThan(90_000);
   expect(summary.fragmentCount).toBeGreaterThan(0);
@@ -158,7 +157,7 @@ test('Shiki presenta todos los fragmentos reales del banco, supuestos, tarjetas 
   await writeFile(join(artifactDirectory, `${testInfo.project.name}-inventory.json`), JSON.stringify(inventory, null, 2));
   await writeFile(join(artifactDirectory, `${testInfo.project.name}-inventory.txt`), [
     `Archivos de contenido: ${summary.scannedFiles}`,
-    `Preguntas de temas: ${summary.records.question - 417}; preguntas de supuestos: 417; escenarios: ${summary.records.scenario}; tarjetas: ${summary.records.card}; explicaciones: ${summary.records.explanation}`,
+    `Preguntas de temas: ${summary.records.question - 417}; preguntas de supuestos: 417; escenarios: ${summary.records.scenario}; explicaciones: ${summary.records.explanation}`,
     `Campos textuales escaneados: ${summary.fieldsScanned}; campos con código: ${summary.fieldsWithCode}; fragmentos: ${summary.fragmentCount}; registros de pantalla con código: ${summary.recordsWithCode}`,
     `Por campo: ${JSON.stringify(summary.byField)}`,
     `Por origen: ${JSON.stringify(summary.originCounts)}`,
@@ -168,7 +167,7 @@ test('Shiki presenta todos los fragmentos reales del banco, supuestos, tarjetas 
   await testInfo.attach('code-render-inventory.json', { body: Buffer.from(JSON.stringify(inventory, null, 2)), contentType: 'application/json' });
   await testInfo.attach('code-render-inventory.txt', { body: Buffer.from([
     `Archivos de contenido: ${summary.scannedFiles}`,
-    `Preguntas de temas: ${summary.records.question - 417}; preguntas de supuestos: 417; escenarios: ${summary.records.scenario}; tarjetas: ${summary.records.card}; explicaciones: ${summary.records.explanation}`,
+    `Preguntas de temas: ${summary.records.question - 417}; preguntas de supuestos: 417; escenarios: ${summary.records.scenario}; explicaciones: ${summary.records.explanation}`,
     `Campos textuales escaneados: ${summary.fieldsScanned}; campos con código: ${summary.fieldsWithCode}; fragmentos: ${summary.fragmentCount}; registros de pantalla con código: ${summary.recordsWithCode}`,
     `Por campo: ${JSON.stringify(summary.byField)}`,
     `Por origen: ${JSON.stringify(summary.originCounts)}`,

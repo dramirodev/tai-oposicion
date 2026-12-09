@@ -6,7 +6,7 @@ import { questionNotice, sourceHtml } from '../shared/presentation/study-content
 import { VERIFIED_SOURCES } from '../adapters/http/verified-sources.js';
 import * as sync from '../adapters/firebase/sync-facade.js';
 import * as progressStore from '../adapters/local/local-progress-store.js';
-import { localCardProgressGateway, localProgressRepository, localQuizProgressGateway, localStudyProgressGateway } from '../adapters/local/progress-repository.js';
+import { localProgressRepository, localQuizProgressGateway, localStudyProgressGateway } from '../adapters/local/progress-repository.js';
 import { localGuestQuestionHistoryRepository } from '../adapters/local/guest-question-history.js';
 import { localReadingQuestionHistoryRepository } from '../adapters/local/reading-question-history.js';
 import { localAcademyMaterialRepository } from '../adapters/local/academy-material-repository.js';
@@ -17,7 +17,6 @@ import { FREE_ENTRY_2025_EXAM, matchesOfficialExamKey, officialExamQuestionIds, 
 import { calculateStudyStreak } from '../core/domain/study-analytics.js';
 import { summarizeReadingSpeedFailures } from '../core/domain/question-performance.js';
 import { previewBackupImport } from '../core/application/settings/backup-preview.js';
-import { fetchJson } from '../adapters/http/study-question-catalog.js';
 import { ask, toast } from '../shared/ui/dialog-actions.js';
 import { showMenu } from '../shared/ui/dialog-actions.js';
 import { BLOQUES, LETRAS_OPCION, ORIGEN, TRAMPAS } from '../shared/presentation/labels.js';
@@ -75,7 +74,6 @@ import { cleanCfg } from '../adapters/local/config.js';
 import { hashPath } from './router/paths.js';
 import { bootAppServices as startAppBootstrap } from './app-bootstrap.js';
 import { createAppUpdateController } from './composition/updates/app-update-controller.js';
-import { createCardsComposition } from './composition/cards/cards-composition.js';
 import { createTrainingSessionComposition } from './composition/trainers/training-session-composition.js';
 import { createPaperRecallComposition } from './composition/trainers/paper-recall-composition.js';
 import { createPaperTestAttemptComposition } from './composition/trainers/paper-test-attempt-composition.js';
@@ -220,14 +218,6 @@ async function selectSimulationQuestions(index: Awaited<ReturnType<typeof getInd
 }
 // Parte 2 tras la parte 1: ofrece 2 supuestos
 // Las pantallas comparten navegación y limpieza; cada módulo conserva su estado de sesión.
-const cardsComposition = createCardsComposition({
-  loadQuestionMetadata: getMeta,
-  failedCardQuestionIds: () => Object.keys(localCardProgressGateway.getCardReviews()).filter(id => id.startsWith('FC-Q-')).map(id => id.slice(5)),
-  loadQuestionsById: ids => studyQuestionCatalog.getQuestions(ids),
-  loadJson: fetchJson,
-  verifiedSources: VERIFIED_SOURCES,
-});
-const { loadAllCards: allCards } = cardsComposition;
 let settingsIndex: Awaited<ReturnType<typeof getIndex>> | null = null;
 let settingsOffline: SettingsSnapshot['offline'] = null;
 let settingsProgressQuestionCount = 0;
@@ -304,7 +294,6 @@ const settingsServices = {
     return previewBackupImport(text, {
       cleanStats: progressStore.cleanStats,
       cleanSessions: progressStore.cleanSessions,
-      cleanCards: progressStore.cleanCards,
       cleanReports: progressStore.cleanReports,
       cleanSeen: progressStore.cleanSeen,
       cleanConfig: cleanCfg,
@@ -680,11 +669,9 @@ export const studyServices: StudyServices = {
     subscribe: localProgressRepository.subscribe,
     setFilter(filter) { localStudyProgressGateway.updatePreferences(current => ({ ...current, errf: filter })); },
     async loadContent(ids) {
-      const requestedIds = new Set(ids);
       const questionIds = ids.filter(id => !id.startsWith('FC-'));
       const questions = (await studyQuestionCatalog.getQuestions(questionIds)).map(question => ({ id: question.i, origin: ORIGEN[question.o], statement: question.q, options: question.a.map((text, index) => ({ label: LETRAS_OPCION[index], text, correct: index === question.c })), reference: question.u, traps: (question.x || []).map(trap => TRAMPAS[trap] || String(trap)) }));
-      const cards = ids.some(id => id.startsWith('FC-')) ? (await allCards()).filter(card => requestedIds.has(card.id)).map(card => ({ id: card.id, question: card.q, answer: card.a, reference: card.ref || null })) : [];
-      return { questions, cards };
+      return { questions };
     },
     setState(id, state) { localStudyProgressGateway.setErrorReportState(id, state); },
     async exportData() {
@@ -692,11 +679,10 @@ export const studyServices: StudyServices = {
       const ids = reports.map(report => report.questionId);
       const questionIds = ids.filter(id => !id.startsWith('FC-'));
       const questions = new Map((await studyQuestionCatalog.getQuestions(questionIds)).map(question => [question.i, question]));
-      const cards = ids.some(id => id.startsWith('FC-')) ? new Map((await allCards()).map(card => [card.id, card])) : new Map();
       const errors = reports.map(report => {
         const id = report.questionId;
-        const question = questions.get(id), card = cards.get(id);
-        return { id, tarjeta: card ? { pregunta: card.q, respuesta: card.a, ref: card.ref || null } : undefined,
+        const question = questions.get(id);
+        return { id,
           tema: report.topicId, estado: report.state, motivo: report.reason, nota: report.note,
           origen: question ? ORIGEN[question.o] : null, enunciado: question?.q, opciones: question?.a,
           correcta: question ? LETRAS_OPCION[question.c] : null, cita: question?.u || null,
@@ -720,25 +706,15 @@ export const studyServices: StudyServices = {
     subscribe(listener) { const offStore = localProgressRepository.subscribe(listener), offSync = sync.onStatus(listener), offEngine = subscribeEngine(listener); return () => { offStore(); offSync(); offEngine(); }; },
     async loadOverview() {
       await recover(); const account = localStudyProgressGateway.accountId(); const index = await getIndex(); await getMeta();
-      const [progress, cardManifest] = await Promise.all([
-        getHomeProgressSummary(localProgressRepository),
-        fetchJson<{ temas?: Record<string, number> }>('cards/index.json').catch(() => null),
-      ]);
+      const progress = await getHomeProgressSummary(localProgressRepository);
       if (account !== localStudyProgressGateway.accountId()) throw new Error('La cuenta cambió mientras se cargaba el resumen de inicio.');
       const metadata = studyQuestionCatalog.getMetadataSnapshot();
       const questionTopicIds = metadata ? index.temas.filter(topic =>
         studyQuestionCatalog.getQuestionIdsForTopic(topic.id).some(id => (metadata[id]?.[3] || []).length > 0),
       ).map(topic => topic.id) : null;
-      const cardTopics = cardManifest?.temas;
-      const validCardManifest = cardTopics && typeof cardTopics === 'object' && !Array.isArray(cardTopics)
-        && Object.values(cardTopics).every(count => Number.isInteger(count) && count >= 0);
-      const cardTopicIds = validCardManifest
-        ? Object.entries(cardTopics).filter(([, count]) => count > 0).map(([topicId]) => topicId)
-        : null;
-      const studyContentInventory = { questionTopicIds, cardTopicIds };
+      const studyContentInventory = { questionTopicIds };
       const dueIds = await dueQuestionIds();
       const due = dueIds.length;
-      const cardReviews = localCardProgressGateway.getCardReviews();
       const failureIds = falladasIds();
       const failureCount = failureIds.length;
       const streak = calculateStudyStreak(progress.answerTimestamps, Date.now());
@@ -761,16 +737,9 @@ export const studyServices: StudyServices = {
       const weakTopicIds = [...new Set([...studiedWeakTopics.map(topic => topic.id)])];
       const studiedDueCount = dueIds.filter(id => studiedTopicSet.has(studyQuestionCatalog.getTopicForQuestion(id) || '')).length;
       const studiedFailureCount = failureIds.filter(id => studiedTopicSet.has(studyQuestionCatalog.getTopicForQuestion(id) || '')).length;
-      const topicForCard = (id: string): string | undefined => {
-        const curatedTopic = /^FC-(T\d+\.\d{2})-/.exec(id)?.[1];
-        if (curatedTopic) return curatedTopic;
-        return id.startsWith('FC-Q-') ? studyQuestionCatalog.getTopicForQuestion(id.slice('FC-Q-'.length)) || undefined : undefined;
-      };
-      const studiedCardDueCount = Object.entries(cardReviews).filter(([id, record]) => record.dueAt <= studyQuestionCatalog.now()
-        && studiedTopicSet.has(topicForCard(id) || '')).length;
       const topicReviewEvidence = studiedMastery.map(topic => ({ topicId: topic.id, topicName: topic.nombre, hasStudyMarker: true, distinctQuestionsAttempted: topic.seen, questionCoverageOfTarget: topic.cob, latestAnswerAccuracy: topic.seen ? topic.prec : null, daysSinceLastQuestionAttempt: topic.dias }));
       const now = Date.now();
-      const trainingPlan = buildDailyTrainingPlan({ preferences: trainingPreferences, weekday: new Date(now).getDay(), dateKey: localTrainingDateKey(now), dueCount: studiedDueCount, cardDueCount: studiedCardDueCount, failureCount: studiedFailureCount, weakTopicCount: weakTopicIds.length, weakTopicIds, studiedTopicIds, nextNewTopic: nextNewTopic ? { topicId: nextNewTopic.id, topicName: nextNewTopic.nombre } : undefined,
+      const trainingPlan = buildDailyTrainingPlan({ preferences: trainingPreferences, weekday: new Date(now).getDay(), dateKey: localTrainingDateKey(now), dueCount: studiedDueCount, failureCount: studiedFailureCount, weakTopicCount: weakTopicIds.length, weakTopicIds, studiedTopicIds, nextNewTopic: nextNewTopic ? { topicId: nextNewTopic.id, topicName: nextNewTopic.nombre } : undefined,
         topicReviewEvidence });
       return { seen: progress.seen, total: index.n, answers: progress.answers, streak, daysToExam, due,
         completedSessions: localStudyProgressGateway.getSessions().length,
@@ -779,7 +748,7 @@ export const studyServices: StudyServices = {
           return { name, total: topics.length, mastered: topics.filter(topic => topic.est === 'g').length,
             assessed: topics.filter(topic => topic.est !== 'n').length };
         }),
-        trainingDue: { questions: studiedDueCount, cards: studiedCardDueCount }, trainingFailures:studiedFailureCount,
+        trainingDue: { questions: studiedDueCount }, trainingFailures:studiedFailureCount,
         quickCount: progress.quickCount, slowCount: progress.slowCount, failures: failureCount,
         studiedTopics: seenTopics.length, topicCount: index.temas.length,
         studiedTopicDetails: index.temas.filter(topic => studiedTopicSet.has(topic.id)).map(topic => ({ id: topic.id, name: topic.nombre })),

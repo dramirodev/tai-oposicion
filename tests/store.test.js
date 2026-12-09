@@ -189,7 +189,7 @@ describe('copia de seguridad en IndexedDB', () => {
   it('un borrado impide recuperar una copia anterior aunque siga en IndexedDB al recargar', async () => {
     const storage = await import('../src/adapters/local/progress-snapshot-storage.js');
     st.switchAccount('reset-race');
-    st.gradeCard('FC-Q-T1.01-998', 2);
+    st.record('Q-T1.01-998', 'T1.01', 1, 1000);
     await st.flushNow();
     const [oldCopy] = await storage.readMirroredProgress(['state:reset-race']);
     const oldRecovery = st.recover();
@@ -201,19 +201,19 @@ describe('copia de seguridad en IndexedDB', () => {
     vi.resetModules();
     const reloaded = await import('../src/adapters/local/local-progress-store.js');
     expect(await reloaded.recover()).toBe(false);
-    expect(reloaded.cardRec('FC-Q-T1.01-998')).toBeUndefined();
-    reloaded.gradeCard('FC-Q-T1.01-999', 2);
+    expect(reloaded.rec('Q-T1.01-998')).toBeUndefined();
+    reloaded.record('Q-T1.01-999', 'T1.01', 1, 1000);
     await reloaded.flushNow();
     localStorage.removeItem('tai.v1:reset-race');
     vi.resetModules();
     const recovered = await import('../src/adapters/local/local-progress-store.js');
     expect(await recovered.recover()).toBe(true);
-    expect(recovered.cardRec('FC-Q-T1.01-999')).toBeDefined();
-    expect(recovered.cardRec('FC-Q-T1.01-998')).toBeUndefined();
+    expect(recovered.rec('Q-T1.01-999')).toBeDefined();
+    expect(recovered.rec('Q-T1.01-998')).toBeUndefined();
   });
   it('una pestaña antigua adopta el borrado de su cuenta y sigue admitiendo estudio e importación explícita', async () => {
     st.switchAccount('dos-pestanas');
-    st.gradeCard('FC-Q-T1.01-998', 2);
+    st.record('Q-T1.01-998', 'T1.01', 1, 1000);
     await st.flushNow();
     const backup = st.exportAll();
     vi.resetModules();
@@ -223,15 +223,15 @@ describe('copia de seguridad en IndexedDB', () => {
     await otherTab.flushNow();
     st.record('nuevo', 'T2.02', 1, Date.now());
     await st.flushNow();
-    expect(st.cardRec('FC-Q-T1.01-998')).toBeUndefined();
+    expect(st.rec('Q-T1.01-998')).toBeUndefined();
     expect(st.getSeen()).toEqual(['T2.02']);
     vi.resetModules();
     const reloaded = await import('../src/adapters/local/local-progress-store.js');
     await reloaded.recover();
-    expect(reloaded.cardRec('FC-Q-T1.01-998')).toBeUndefined();
+    expect(reloaded.rec('Q-T1.01-998')).toBeUndefined();
     expect(reloaded.rec('nuevo')[0]).toBe(1);
     reloaded.importAll(backup);
-    expect(reloaded.cardRec('FC-Q-T1.01-998')).toBeDefined();
+    expect(reloaded.rec('Q-T1.01-998')).toBeDefined();
     expect(reloaded.rec('nuevo')[0]).toBe(1);
   });
   it('no pisa datos locales más recientes', async () => {
@@ -240,75 +240,6 @@ describe('copia de seguridad en IndexedDB', () => {
     s2.setSeen(['T2.01']); // más reciente que la copia
     await s2.recover(); expect(s2.getSeen()).toEqual(['T2.01']);
   });
-});
-
-describe('tarjetas (flashcards)', () => {
-  const T0 = 1_800_000_000_000;
-  beforeEach(() => st.resetAll());
-  it('valorar o crear una tarjeta avisa a la sincronización', () => {
-    const calls = []; st.setSyncer({ pushCards: m => calls.push(Object.keys(m).length) });
-    st.addFallo('GEN-T3.04-57.v1', T0); st.gradeCard('FC-T1.01-001', 2, T0);
-    st.setSyncer(null);
-    expect(calls).toEqual([1, 2]);
-  });
-  it('addFallo crea la tarjeta vencida hoy y no la duplica', () => {
-    expect(st.addFallo('GEN-T3.04-57.v1', T0)).toBe(true); expect(st.addFallo('GEN-T3.04-57.v1', T0)).toBe(false);
-    expect(st.cardRec('FC-Q-GEN-T3.04-57.v1')).toEqual([0, 0, T0, 0, T0, 0]);
-    expect(st.addFallo('bad id!', T0)).toBe(false);
-  });
-  it('guarda el estado FSRS y conserva contadores históricos durante los repasos', () => {
-    const id = 'FC-T1.01-001';
-    const first = st.gradeCard(id, 2, T0);
-    expect(first).toHaveLength(17); expect(first[6]).toBe(1); expect(first[7]).toBe(6); expect(first[13]).toBe(1); expect(first[4]).toBeGreaterThan(T0);
-    const second = st.gradeCard(id, 2, first[4]);
-    expect(second[0]).toBe(2); expect(second[1]).toBe(2); expect(second[13]).toBe(2); expect(second[4]).toBeGreaterThan(first[4]);
-    const third = st.gradeCard(id, 0, second[4]);
-    expect(third[0]).toBe(3); expect(third[1]).toBe(2); expect(third[5]).toBe(0); expect(third[13]).toBe(3);
-  });
-  it('fallar o dudar no suma aciertos y cada valoración calcula su propio vencimiento', () => {
-    const id = 'FC-T1.01-002';
-    const first = st.gradeCard(id, 2, T0);
-    const second = st.gradeCard(id, 1, first[4]);
-    expect(second[1]).toBe(1); expect(second[5]).toBe(1); expect(second[4]).toBeGreaterThan(first[4]);
-    const third = st.gradeCard(id, 0, second[4]);
-    expect(third[1]).toBe(1); expect(third[5]).toBe(0); expect(third[4]).toBeGreaterThan(second[4]);
-  });
-  it('una tarjeta nacida de una pregunta crea estado de repetición al valorarla', () => {
-    st.addFallo('q1', T0); const review = st.gradeCard('FC-Q-q1', 2, T0);
-    expect(review[6]).toBe(1); expect(review[7]).toBe(6); expect(review[13]).toBe(1); expect(review[4]).toBeGreaterThan(T0);
-  });
-  it('valida basura y rechaza ids o notas inválidas', () => {
-    expect(st.gradeCard('mal id', 2, T0)).toBeNull(); expect(st.gradeCard('FC-X-1', 7, T0)).toBeNull();
-    expect(st.cleanCard([1, 5, 3, 9, 10, 8])).toEqual([1, 1, 3, 4, 10, 2]);
-    expect(st.cleanCard('x')).toBeNull(); expect(st.cleanCard([1, 1])).toBeNull();
-    expect(Object.keys(st.cleanCards({ 'FC-A-1': [1, 1, 1, 0, 0, 0], 'zz': [1, 1, 1, 0, 0, 0], '<img>': [1, 1, 1, 0, 0, 0] }))).toEqual(['FC-A-1']);
-  });
-  it('mergeCards gana lo más reciente, exporta/importa y persiste', async () => {
-    st.gradeCard('FC-T1.01-003', 2, T0);
-    expect(st.mergeCards({ 'FC-T1.01-003': [5, 5, T0 - 1, 2, 9, 2] })).toBe(false);
-    const txt = st.exportAll(); st.resetAll(); expect(st.cardRec('FC-T1.01-003')).toBeUndefined();
-    st.importAll(txt); expect(st.cardRec('FC-T1.01-003')[0]).toBe(1); expect(st.cardRec('FC-T1.01-003')[6]).toBe(1); expect(st.cardRec('FC-T1.01-003')[7]).toBe(6);
-    expect(st.mergeCards({ 'FC-T1.01-003': [5, 5, T0 + D, 2, T0 + D + 9, 2] })).toBe(true);
-    expect(st.cardRec('FC-T1.01-003')[6]).toBe(1); expect(st.cardRec('FC-T1.01-003')[7]).toBe(6);
-    expect(st.cardRec('FC-T1.01-003')[0]).toBe(5); expect(st.cardRec('FC-T1.01-003')[1]).toBe(5);
-    const merged = st.exportAll(); st.resetAll(); expect(st.cardRec('FC-T1.01-003')).toBeUndefined();
-    st.importAll(merged); expect(st.cardRec('FC-T1.01-003')[0]).toBe(5);
-    vi.resetModules(); const st2 = await import('../src/adapters/local/local-progress-store.js'); expect(st2.cardRec('FC-T1.01-003')[0]).toBe(5); expect(st2.cardRec('FC-T1.01-003')[7]).toBe(6);
-  });
-  it('conserva FSRS si una app antigua sincroniza un registro reciente sin valoración explícita', () => {
-    const id = 'FC-T1.01-legacy-sync';
-    const current = st.gradeCard(id, 2, T0);
-    const nextTimestamp = current[2] + D;
-    const remote = [current[0] + 1, current[1], nextTimestamp, 1, nextTimestamp + D];
-
-    expect(st.mergeCards({ [id]: remote })).toBe(true);
-    const merged = st.cardRec(id);
-    expect(merged.slice(6)).toEqual(current.slice(6));
-    expect(merged[0]).toBe(current[0] + 1);
-    expect(merged[1]).toBe(current[1]);
-    expect(merged[4]).toBe(current[4]);
-  });
-  it('removeCard borra la tarjeta', () => { st.addFallo('q9', T0); st.removeCard('FC-Q-q9'); expect(st.cardRec('FC-Q-q9')).toBeUndefined(); });
 });
 
 describe('motivo «Velocidad» (7)', () => {
@@ -362,29 +293,6 @@ describe('auditoría: persistencia y datos externos', () => {
   });
 });
 
-describe('auditoría: eliminación sincronizada de tarjetas', () => {
-  it('una tarjeta eliminada no reaparece al fusionar una copia antigua y permite volver a crearla', async () => {
-    st.addFallo('q9', 1000);
-    const old = JSON.parse(JSON.stringify(st.getCards()));
-    st.removeCard('FC-Q-q9');
-    st.mergeCards(old);
-    expect(st.cardRec('FC-Q-q9')).toBeUndefined();
-    expect(Object.keys(st.getCards())).toEqual([]);
-    const copy = st.exportAll(); st.resetAll(); st.importAll(copy); st.mergeCards(old);
-    expect(st.cardRec('FC-Q-q9')).toBeUndefined();
-    expect(st.addFallo('q9')).toBe(true);
-    expect(st.cardRec('FC-Q-q9')[0]).toBe(0);
-  });
-  it('notifica a la nube la marca de borrado y la respeta al recibirla', () => {
-    let remote;
-    st.setSyncer({ pushCards: m => { remote = JSON.parse(JSON.stringify(m)); } });
-    st.addFallo('q9', 1000); st.removeCard('FC-Q-q9');
-    st.setSyncer(null);
-    st.resetAll(); st.addFallo('q9', 1000); st.mergeCards(remote);
-    expect(st.cardRec('FC-Q-q9')).toBeUndefined();
-  });
-});
-
 describe('auditoría: formas de los ajustes importados', () => {
   it('sustituye campos de tipos incorrectos y conserva las preferencias válidas tras recargar', async () => {
     st.importAll('{"stats":{},"cfg":{"test":{"sel":42,"o":42,"n":25},"sim":{"o":42},"evo":{"f":42,"w":999999},"ui":{"theme":"dark"},"tdet":{"1":42}}}');
@@ -396,8 +304,8 @@ describe('auditoría: formas de los ajustes importados', () => {
     expect(next.getCfg().tdet).toEqual({});
   });
   it('descarta primitivos donde las pantallas esperan objetos modificables', () => {
-    st.importAll('{"stats":{},"cfg":{"test":"mal","sim":true,"ui":42,"cardsc":false,"evo":5}}');
-    for (const key of ['test', 'sim', 'ui', 'cardsc', 'evo']) expect(st.getCfg()[key]).toBeUndefined();
+    st.importAll('{"stats":{},"cfg":{"test":"mal","sim":true,"ui":42,"evo":5}}');
+    for (const key of ['test', 'sim', 'ui', 'evo']) expect(st.getCfg()[key]).toBeUndefined();
   });
 });
 

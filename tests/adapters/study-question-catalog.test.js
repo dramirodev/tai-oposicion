@@ -28,19 +28,6 @@ it('falls back to static JSON when the remote bank has no topic', async () => {
   await expect(fetchJson('data/T1.02.json')).resolves.toEqual(staticTopic);
 });
 
-it('serves cards from the remote bank under the cards_ prefix', async () => {
-  const cards = [{ id: 'C-1' }];
-  const remoteLoader = vi.fn(async () => cards);
-  configureRemoteBankLoader(remoteLoader);
-  vi.stubGlobal('fetch', vi.fn());
-
-  await expect(fetchJson('cards/T1.01.json')).resolves.toBe(cards);
-  await fetchJson('cards/index.json');
-
-  expect(remoteLoader).toHaveBeenNthCalledWith(1, 'cards_T1.01');
-  expect(remoteLoader).toHaveBeenNthCalledWith(2, 'cards_index');
-});
-
 it('serves the explanations from the remote bank under the explanations_ prefix', async () => {
   const explanations = [{ i: 'Q-1' }];
   const remoteLoader = vi.fn(async () => explanations);
@@ -52,7 +39,7 @@ it('serves the explanations from the remote bank under the explanations_ prefix'
   expect(remoteLoader).toHaveBeenCalledWith('explanations_index');
 });
 
-it('does not query the remote bank for files outside data/, cards/ and explanations/', async () => {
+it('does not query the remote bank for files outside data/ and explanations/', async () => {
   const remoteLoader = vi.fn(async () => null);
   configureRemoteBankLoader(remoteLoader);
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{"version":"1"}')));

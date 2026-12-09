@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
 import { createStudyQuestionSelection } from '../src/core/application/study-question-selection.js';
 import { createFailuresComposition } from '../src/app/composition/failures/failures-composition.js';
-import { createCardsComposition } from '../src/app/composition/cards/cards-composition.js';
 import { verifyQuestionContent } from '../src/adapters/http/question-content-verification.js';
 import { applyEditorialScoring } from '../src/core/domain/question-review-overrides.js';
 const read=file=>JSON.parse(readFileSync(file,'utf8'));
@@ -24,12 +23,6 @@ it('cold Falladas loads a reviewed published candidate before excluding its unve
  expect(load).toHaveBeenCalledWith([id]);
  expect(rows.map(q=>q.id)).toEqual([id]);
  expect(rows[0].editorialNotice).not.toContain('Solo estudio');
-});
-it('cold Cards uses saved card IDs and verifies content without the failed-ID selector',async()=>{
- const {load}=setup();
- const cards=createCardsComposition({loadQuestionMetadata:async()=>{},failedCardQuestionIds:()=>[id],loadQuestionsById:load,loadJson:async()=>({temas:{}}),verifiedSources:{}});
- const rows=await cards.loadAllCards();
- expect(rows.map(q=>q.id)).toEqual(['FC-Q-'+id]);
 });
 
 it('cold Falladas still excludes an old source after loading, even after the newer ID was verified',async()=>{

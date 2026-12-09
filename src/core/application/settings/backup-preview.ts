@@ -5,10 +5,9 @@ interface AttemptArchiveMapping<Archive extends { attempts: readonly unknown[] }
   toDto(value: Archive): unknown;
 }
 
-export interface BackupPreviewDependencies<Stat, Session, Card, Report, Archive extends { attempts: readonly unknown[] }> {
+export interface BackupPreviewDependencies<Stat, Session, Report, Archive extends { attempts: readonly unknown[] }> {
   cleanStats(value: unknown): Record<string, Stat>;
   cleanSessions(value: unknown): Session[];
-  cleanCards(value: unknown): Record<string, Card>;
   cleanReports(value: unknown): Record<string, Report>;
   cleanSeen(value: unknown): unknown;
   cleanConfig(value: unknown): unknown;
@@ -21,9 +20,9 @@ export interface BackupPreviewDependencies<Stat, Session, Card, Report, Archive 
 const countItems = (amount: number, one: string, many: string) => `${amount} ${amount === 1 ? one : many}`;
 
 /** Validates, normalizes and summarizes a backup without writing any local state. */
-export function previewBackupImport<Stat, Session, Card, Report, Archive extends { attempts: readonly unknown[] }>(
+export function previewBackupImport<Stat, Session, Report, Archive extends { attempts: readonly unknown[] }>(
   text: string,
-  dependencies: BackupPreviewDependencies<Stat, Session, Card, Report, Archive>,
+  dependencies: BackupPreviewDependencies<Stat, Session, Report, Archive>,
 ) {
   if (text.length > 20e6) throw new Error('Archivo no válido: supera 20 MB');
   let raw: unknown;
@@ -32,7 +31,7 @@ export function previewBackupImport<Stat, Session, Card, Report, Archive extends
   const backup = raw as Record<string, unknown>;
   if (!backup.stats || typeof backup.stats !== 'object' || Array.isArray(backup.stats)) throw new Error('Archivo no válido');
   const rawStats = backup.stats as Record<string, unknown>;
-  const stats = dependencies.cleanStats(rawStats), sessions = dependencies.cleanSessions(backup.sessions), cards = dependencies.cleanCards(backup.cards), reports = dependencies.cleanReports(backup.reports);
+  const stats = dependencies.cleanStats(rawStats), sessions = dependencies.cleanSessions(backup.sessions), reports = dependencies.cleanReports(backup.reports);
   let added = 0, updated = 0, preserved = 0;
   for (const id of Object.keys(stats)) {
     const old = dependencies.getQuestionStats(id);
@@ -51,7 +50,7 @@ export function previewBackupImport<Stat, Session, Card, Report, Archive extends
     invalidAttempts = mapped.value.invalidRecords;
   }
   const serialized = JSON.stringify({
-    stats, sessions, cards, reports,
+    stats, sessions, reports,
     ...(backup.seen ? { seen: dependencies.cleanSeen(backup.seen) } : {}),
     ...(backup.cfg ? { cfg: dependencies.cleanConfig(backup.cfg) } : {}),
     ...(attemptArchive ? { attemptHistory: dependencies.attemptArchive.toDto(attemptArchive) } : {}),

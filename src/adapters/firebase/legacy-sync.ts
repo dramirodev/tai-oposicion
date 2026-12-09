@@ -12,7 +12,7 @@ import { decodeFirebaseDocumentId, encodeFirebaseDocumentId } from './firebase-d
 import { OWNER_EMAIL } from './access-policy.js';
 import type { AttemptRepository } from '../../core/ports/AttemptRepository.js';
 import type { DailyTrainingSession } from '../../core/domain/study-training-session.js';
-import type { CardMap, ReportMap, SeenDoc, Session, StatMap } from '../contracts/progress-data.js';
+import type { ReportMap, SeenDoc, Session, StatMap } from '../contracts/progress-data.js';
 import type { ProgressSyncStore } from '../contracts/progress-sync.js';
 
 const errorFields = (value: unknown): { code: unknown; message: unknown } => {
@@ -33,7 +33,7 @@ import { createWeeklyStudyAgendaSyncAdapter, type WeeklyStudyAgendaSyncStore } f
 import { createAcademyStudyProgressSyncAdapter, type AcademyStudyProgressSyncStore } from './academy-study-progress-sync.js';
 import type { AcademyMaterialOpenEvent, AcademyMaterialSelection, AcademySectionStudyEvent } from '../../core/domain/academy-study-progress.js';
 
-let auth: Auth, db: Firestore, uid: string | null = null, timer: ReturnType<typeof setTimeout> | undefined, cardsT: ReturnType<typeof setTimeout> | undefined, retryT: ReturnType<typeof setTimeout> | undefined, retryN = 0, syncEpoch = 0, unsubs: Unsubscribe[] = [];
+let auth: Auth, db: Firestore, uid: string | null = null, timer: ReturnType<typeof setTimeout> | undefined, retryT: ReturnType<typeof setTimeout> | undefined, retryN = 0, syncEpoch = 0, unsubs: Unsubscribe[] = [];
 let temaOf: (id: string) => string | null = () => null; // id -> tema
 let idsOfTema: (text: string) => string[] = () => [];
 let attemptRepository: AttemptRepository | null = null;
@@ -116,7 +116,7 @@ export async function init(
     const epoch = accessControl.getEpoch();
     void getProgressStore().recover().then(ch => { if (ch && epoch === accessControl.getEpoch() && uid === (event?.uid || null)) pushImport(); });
   });
-  getProgressStore().setSyncer({ schedule, pushSession, pushSeen, pushReports, pushCards, pushImport });
+  getProgressStore().setSyncer({ schedule, pushSession, pushSeen, pushReports, pushImport });
   } catch (error) {
     status.error = String(error instanceof Error ? error.message : error);
     status.state = 'error';
@@ -231,27 +231,11 @@ function start(): void {
     const loc = getProgressStore().getReports(), rem = data.exists() ? ((data.data() || {}).m || {}) : {};
     if (Object.keys(loc).some(key => !rem[key] || loc[key].ts > rem[key].ts)) pushReports(loc);
   }, error));
-  unsubs.push(onSnapshot(doc(db, 'users', me, 'cfg', 'cards'), data => {
-    if (!active()) return;
-    const rem = data.exists() ? ((data.data() || {}).m || {}) : {};
-    if (data.exists()) getProgressStore().mergeCards(rem);
-    const loc = getProgressStore().getCardsDoc();
-    if (Object.keys(loc).some(key => !rem[key] || loc[key][2] > rem[key][2])) pushCards(loc);
-  }, error));
-}
-export function pushCards(metadata: CardMap): void {
-  if (!canSync() || !uid) return;
-  clearTimeout(cardsT);
-  const targetUid: string = uid, payload = getProgressStore().cleanCards(metadata);
-  cardsT = setTimeout(() => {
-    if (uid !== targetUid) return;
-    setDoc(doc(db, 'users', targetUid, 'cfg', 'cards'), { m: payload, u: Date.now() }, { merge: true }).catch(writeErr);
-  }, 3000);
 }
 function stop(): void {
   syncEpoch++;
-  clearTimeout(timer); clearTimeout(cardsT); clearTimeout(retryT);
-  timer = cardsT = retryT = undefined;
+  clearTimeout(timer); clearTimeout(retryT);
+  timer = retryT = undefined;
   unsubs.forEach(url => url()); unsubs = [];
 }
 
@@ -270,7 +254,7 @@ function pushImport(): void {
   if (!canSync()) return;
   pushAll({});
   pushSessions(getProgressStore().getSessions());
-  pushSeen(getProgressStore().getSeenDoc()); pushReports(getProgressStore().getReports()); pushCards(getProgressStore().getCardsDoc());
+  pushSeen(getProgressStore().getSeenDoc()); pushReports(getProgressStore().getReports());
 }
 
 export function schedule(): void {

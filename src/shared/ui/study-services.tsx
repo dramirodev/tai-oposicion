@@ -19,13 +19,12 @@ export interface ActiveStudy { title: string; position: number; total: number }
 export interface HomeBlock { name: string; total: number; mastered: number; assessed: number }
 export interface StudyContentInventory {
   questionTopicIds: readonly string[] | null;
-  cardTopicIds: readonly string[] | null;
 }
 export interface HomeOverview {
   completedSessions: number; blocks: HomeBlock[];
   seen: number; total: number; answers: number; streak: number; daysToExam: number | null;
   due: number; quickCount: number; slowCount: number; failures: number;
-  trainingDue: { questions: number; cards: number };
+  trainingDue: { questions: number };
   trainingFailures?: number;
   studiedTopicDetails?: readonly { id: string; name: string }[];
   nextNewTopic?: { id: string; name: string };
@@ -107,8 +106,7 @@ export interface AccessManagementServices {
 export interface ErrorReportRecord { id: string; ts: number; tema: string; motivo: string; nota: string; state: 'abierto' | 'resuelto' | 'quitado' }
 export interface ReportedOption { label: string; text: string; correct: boolean }
 export interface ReportedQuestion { id: string; origin?: string; statement: string; options: readonly ReportedOption[]; reference?: string | null; traps: readonly string[] }
-export interface ReportedCard { id: string; question: string; answer: string; reference?: string | null }
-export interface ErrorReportContent { questions: readonly ReportedQuestion[]; cards: readonly ReportedCard[] }
+export interface ErrorReportContent { questions: readonly ReportedQuestion[] }
 export interface ErrorServices {
   getFilter(): string;
   getReports(): readonly ErrorReportRecord[];
