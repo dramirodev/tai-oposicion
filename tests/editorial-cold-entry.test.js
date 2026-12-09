@@ -27,7 +27,7 @@ it('cold Falladas loads a reviewed published candidate before excluding its unve
 });
 it('cold Cards uses saved card IDs and verifies content without the failed-ID selector',async()=>{
  const {load}=setup();
- const cards=createCardsComposition({loadQuestionMetadata:async()=>{},failedCardQuestionIds:()=>[id],loadQuestionsById:load,loadJson:async()=>({temas:{}}),verifiedSources:{},accountId:()=>null,progress:{getSeenTopics:()=>[],getCardReviews:()=>({})}});
+ const cards=createCardsComposition({loadQuestionMetadata:async()=>{},failedCardQuestionIds:()=>[id],loadQuestionsById:load,loadJson:async()=>({temas:{}}),verifiedSources:{}});
  const rows=await cards.loadAllCards();
  expect(rows.map(q=>q.id)).toEqual(['FC-Q-'+id]);
 });

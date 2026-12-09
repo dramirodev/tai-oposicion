@@ -226,14 +226,8 @@ const cardsComposition = createCardsComposition({
   loadQuestionsById: ids => studyQuestionCatalog.getQuestions(ids),
   loadJson: fetchJson,
   verifiedSources: VERIFIED_SOURCES,
-  readPreferences: () => localStudyProgressGateway.getPreferences().cardsc,
-  savePreferences: preferences => localStudyProgressGateway.updatePreferences(current => ({ ...current, cardsc: preferences })),
-  accountId: localStudyProgressGateway.accountId, progress: localCardProgressGateway,
-  now: studyQuestionCatalog.now, day: 86_400_000, topicName: studyQuestionCatalog.getTopicName,
-  getReport: id => { const report = localStudyProgressGateway.getErrorReport(id); return report && { ts: report.reportedAt, tema: report.topicId, motivo: report.reason, nota: report.note, st: report.state }; },
-  saveReport: (card, reason, note) => localStudyProgressGateway.saveErrorReport({ questionId: card.id, topicId: card.t, reason, note, state: 'abierto', reportedAt: Date.now() }),
 });
-const { services: cardsServices, loadAllCards: allCards } = cardsComposition;
+const { loadAllCards: allCards } = cardsComposition;
 let settingsIndex: Awaited<ReturnType<typeof getIndex>> | null = null;
 let settingsOffline: SettingsSnapshot['offline'] = null;
 let settingsProgressQuestionCount = 0;
@@ -673,7 +667,6 @@ export const studyServices: StudyServices = {
       return startRun({ kind: 'test', feedback: true, items, titulo: selected.length === 1 ? studyQuestionCatalog.getTopicName(selected[0]) + (configuration.timed ? ` · ${configuration.minutes} min` : '') : 'Test' + (configuration.timed ? ` · ${configuration.minutes} min` : ''), ...(configuration.timed ? { limit: configuration.minutes, porTiempo: true } : {}) }, options?.dailyTrainingActivity, options?.trainingActivityReference) ? 'started' : 'empty';
     },
   },
-  cards: cardsServices,
   failures: failuresServices,
   lightning: lightningServices,
   traps: trapsServices,

@@ -13,7 +13,7 @@ import { calculateTrapRates, selectTrapQuestions } from '../src/core/domain/trap
 import { ERROR_REPORT_REASONS as MOTIVOS, FAILURE_REASONS as MOTIVOS_FALLO, UI_ZOOMS as ZOOMS } from '../src/shared/presentation/study-labels.js';
 import { normalizeUiPreferences as normUi } from '../src/shared/presentation/ui-preferences.js';
 import { swipeDirection as swipeDir, studyKeyAction as keyAction } from '../src/shared/ui/study-input.js';
-import { selectCards as pickCards, summarizeCards as cardStats, cardFromFailedQuestion as cardFromQuestion } from '../src/features/cards/flashcard-mapper.js';
+import { cardFromFailedQuestion as cardFromQuestion } from '../src/app/composition/cards/cards-composition.js';
 import { hiliteHtml, claveSpans, richHtml, todoCodigo } from '../src/shared/presentation/study-text.js';
 import { asksForNegativeOption as pideNegativa, minimumReadingSeconds as minLectura } from '../src/core/domain/reading-strategy.js';
 
@@ -341,35 +341,7 @@ describe('no lo sabía y suerte', () => {
   });
 });
 
-describe('tarjetas: selección y estadísticas', () => {
-  const D = 86400000, now = 1_800_000_000_000;
-  const C = (t, k) => Array.from({ length: k }, (_, i) => ({ id: `FC-${t}-${i}`, t }));
-  it('vencidas primero y luego nuevas (máx. maxNew), mezclando temas', () => {
-    const cards = [...C('A', 5), ...C('B', 5)];
-    const recs = {
-      'FC-A-0': { attempts: 1, known: 0, lastReviewedAt: now, intervalStep: 0, dueAt: now - 2 * D, lastGrade: 0 },
-      'FC-B-0': { attempts: 1, known: 0, lastReviewedAt: now, intervalStep: 0, dueAt: now - D, lastGrade: 0 },
-      'FC-A-1': { attempts: 1, known: 1, lastReviewedAt: now, intervalStep: 1, dueAt: now + D, lastGrade: 2 },
-    };
-    const r = pickCards(cards, recs, { n: 6, now, maxNew: 3 });
-    expect(r.slice(0, 2)).toEqual(['FC-A-0', 'FC-B-0']);
-    expect(r).toHaveLength(5); expect(r).not.toContain('FC-A-1');
-    expect(new Set(r).size).toBe(r.length);
-  });
-  it('las nuevas respetan el filtro de temas vistos', () => {
-    const r = pickCards([...C('A', 3), ...C('B', 3)], {}, { n: 10, now, seen: new Set(['B']) });
-    expect(r.every(id => id.startsWith('FC-B'))).toBe(true); expect(r).toHaveLength(3);
-    expect(pickCards([], {}, { n: 5 })).toEqual([]);
-  });
-  it('cardStats clasifica nuevas, en repaso, vencen hoy y dominadas', () => {
-    const cards = C('A', 4);
-    const recs = {
-      'FC-A-0': { attempts: 2, known: 2, lastReviewedAt: now, intervalStep: -1, dueAt: 0, lastGrade: 2 },
-      'FC-A-1': { attempts: 1, known: 1, lastReviewedAt: now, intervalStep: 0, dueAt: now - 1, lastGrade: 2 },
-      'FC-A-2': { attempts: 1, known: 1, lastReviewedAt: now, intervalStep: 1, dueAt: now + D, lastGrade: 2 },
-    };
-    expect(cardStats(cards, recs, now)).toEqual({ nuevas: 1, enRepaso: 2, dominadas: 1, hoy: 1 });
-  });
+describe('tarjetas: conversión desde fallo', () => {
   it('cardFromQuestion usa la opción correcta, la nota y la cita', () => {
     const c = cardFromQuestion({ i: 'q1', t: 'T1.01', q: '¿X?', a: ['a', 'b', 'c', 'd'], c: 2, n: 'nota', u: 'Art. 1' });
     expect(c).toMatchObject({ id: 'FC-Q-q1', t: 'T1.01', q: '¿X?', a: 'c', nota: 'nota', ref: 'Art. 1', src: 'fallo' });

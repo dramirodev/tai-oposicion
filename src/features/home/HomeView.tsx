@@ -1,9 +1,9 @@
-import { CalendarClock, Eye, ListChecks, Map, Play, RotateCcw, ScanSearch, Zap, ClipboardCheck, Layers2, Menu } from 'lucide-react';
+import { CalendarClock, Eye, ListChecks, Map, Play, RotateCcw, ScanSearch, Zap, ClipboardCheck, Menu } from 'lucide-react';
 import { Link } from 'react-router';
 import type { AccessOverview, ActiveStudy, HomeBlock, HomeOverview } from '../../shared/ui/study-services.js';
 
 const icons = {
-  test: ClipboardCheck, sim: CalendarClock, card: Layers2, det: ScanSearch,
+  test: ClipboardCheck, sim: CalendarClock, det: ScanSearch,
   lec: Eye, rel: Zap, map: Map, list: ListChecks, play: Play, redo: RotateCcw,
 };
 

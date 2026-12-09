@@ -93,40 +93,6 @@ export interface AcademyStudyProgressServices {
   saveLocalPdf(copy: AcademyMaterialPdfCopy): Promise<void>;
   removeLocalPdf(topicId: string, materialPath: string, sourceHash: string): Promise<void>;
 }
-export interface StudyCard {
-  editorialNotice?: string;
-  id: string; t: string; q: string; a: string; nota?: string; ref?: string; tipo?: string; src?: string;
-  np?: number; source?: { url: string; title?: string; page?: number; verified: boolean }; supTexto?: string; cp?: string; caduca?: boolean;
-}
-export interface CardPreferences { scope: 'vistos' | 'todos'; count: 10 | 20 | 30 }
-export interface CardsPlan {
-  cards: StudyCard[];
-  summary: { nuevas: number; enRepaso: number; dominadas: number; hoy: number };
-  ids: string[];
-  reviews: number;
-}
-export interface ActiveCardsSession {
-  account: string | null; items: StudyCard[]; index: number; revealed: boolean; results: [number, number, number];
-}
-export interface CardsServices {
-  loadPlan(preferences: CardPreferences, topicIds?: readonly string[]): Promise<CardsPlan>;
-  seenTopics(): readonly string[];
-  loadAllCards(): Promise<StudyCard[]>;
-  loadCuratedCards(): Promise<StudyCard[]>;
-  getPreferences(): CardPreferences;
-  savePreferences(preferences: CardPreferences): void;
-  getSession(): ActiveCardsSession | null;
-  startSession(cards: readonly StudyCard[], ids: readonly string[]): ActiveCardsSession;
-  reveal(): boolean;
-  grade(value: number): ActiveCardsSession | null;
-  removeFailureCard(): ActiveCardsSession | null;
-  clearSession(): void;
-  nextDueDates(): number[];
-  reviewLabel(cardId: string, grade: number): string;
-  topicName(topicId: string): string;
-  getReport(cardId: string): { motivo: string; nota: string; st: string } | undefined;
-  saveReport(card: Pick<StudyCard, 'id' | 't'>, reason: string, note: string): void;
-}
 export interface AccessMember { uid: string; email: string; name?: string; ts?: number }
 export interface AccessManagementServices {
   accountId(): string | null;
@@ -285,7 +251,7 @@ export interface SettingsServices {
   buildAiExport(input: { from: number; to: number; modes: readonly ('practice' | 'simulation')[]; sessionIds: readonly string[] }): Promise<unknown>;
   deleteAiHistory(): Promise<{ accountSyncPending: boolean }>;
 }
-export interface StudyServices { access: AccessManagementServices; home: HomeServices; topics: TopicServices; academyStudyProgress: AcademyStudyProgressServices; cards: CardsServices; errors: ErrorServices; failures: FailureServices; lightning: LightningServices; traps: TrapsServices; reading: ReadingServices; test: TestServices; simulation: SimulationServices; simulationReview: SimulationReviewServices; result: ResultServices; quiz: QuizServices; stats: StatsServices; settings: SettingsServices; markReady(): void }
+export interface StudyServices { access: AccessManagementServices; home: HomeServices; topics: TopicServices; academyStudyProgress: AcademyStudyProgressServices; errors: ErrorServices; failures: FailureServices; lightning: LightningServices; traps: TrapsServices; reading: ReadingServices; test: TestServices; simulation: SimulationServices; simulationReview: SimulationReviewServices; result: ResultServices; quiz: QuizServices; stats: StatsServices; settings: SettingsServices; markReady(): void }
 const Context = createContext<StudyServices | null>(null);
 export const AppServicesProvider = Context.Provider;
 function useOptionalStudyServices(): StudyServices | null { return useContext(Context); }

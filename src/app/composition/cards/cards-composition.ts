@@ -1,12 +1,18 @@
 import { questionNotice } from '../../../shared/presentation/study-content.js';
 import { isEditorialQuarantineActive, questionReviewOverride } from '../../../core/domain/question-review-overrides.js';
 import type { QuestionRecord } from '../../../core/domain/question-record.js';
-import type { CardsServices, StudyCard } from '../../../shared/ui/study-services.js';
-import { createCardsController, type CardsControllerDependencies } from '../../../features/cards/cards-controller.js';
-import { cardFromFailedQuestion } from '../../../features/cards/flashcard-mapper.js';
-import { clearCardsSession, readCardsSession, saveCardsSession } from '../../../adapters/local/cards-session.js';
 
-interface CardQuestionDependencies {
+export interface StudyCard {
+  editorialNotice?: string;
+  id: string; t: string; q: string; a: string; nota?: string; ref?: string; tipo?: string; src?: string;
+  np?: number; source?: { url: string; title?: string; page?: number; verified: boolean }; supTexto?: string; cp?: string; caduca?: boolean;
+}
+
+export function cardFromFailedQuestion(question: { i: string; t: string; q: string; a: readonly string[]; c: number; n?: string; u?: string }) {
+  return { id: `FC-Q-${question.i}`, t: question.t, tipo: 'fallo', src: 'fallo', q: question.q, a: question.a[question.c], nota: question.n || '', ref: question.u || '' };
+}
+
+export interface CardsCompositionDependencies {
   loadQuestionMetadata(): Promise<unknown>;
   failedCardQuestionIds(): readonly string[];
   loadQuestionsById(ids: string[]): Promise<QuestionRecord[]>;
@@ -14,10 +20,8 @@ interface CardQuestionDependencies {
   verifiedSources: Readonly<Record<string, QuestionRecord['source']>>;
 }
 
-export type CardsCompositionDependencies = CardQuestionDependencies & Omit<CardsControllerDependencies, 'loadAllCards' | 'loadCuratedCards' | 'readSavedSession' | 'saveSession' | 'clearSavedSession'>;
-
-/** Loads curated and failed-question cards, then wires the existing study-card controller. */
-export function createCardsComposition(dependencies: CardsCompositionDependencies): { services: CardsServices; loadAllCards(): Promise<StudyCard[]> } {
+/** Loads historical curated and failed-question cards for legacy error reports and exports. */
+export function createCardsComposition(dependencies: CardsCompositionDependencies): { loadAllCards(): Promise<StudyCard[]> } {
   let cardIndex: Record<string, unknown> | undefined;
   const cardCache = new Map<string, Promise<Record<string, unknown>[]>>();
 
@@ -56,21 +60,5 @@ export function createCardsComposition(dependencies: CardsCompositionDependencie
     return [...await loadCuratedCards(), ...failures];
   }
 
-  const services = createCardsController({
-    loadAllCards,
-    loadCuratedCards,
-    readPreferences: dependencies.readPreferences,
-    savePreferences: dependencies.savePreferences,
-    readSavedSession: readCardsSession,
-    saveSession: saveCardsSession,
-    clearSavedSession: clearCardsSession,
-    progress: dependencies.progress,
-    accountId: dependencies.accountId,
-    now: dependencies.now,
-    day: dependencies.day,
-    topicName: dependencies.topicName,
-    getReport: dependencies.getReport,
-    saveReport: dependencies.saveReport,
-  });
-  return { services, loadAllCards };
+  return { loadAllCards };
 }
