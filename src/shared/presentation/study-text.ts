@@ -50,11 +50,6 @@ export function claveSpans(text: unknown): Span[] {
   }
   return spans;
 }
-export function claveHtml(text: unknown): string {
-  const textValue = String(text ?? ''); let html = '', previousEnd = 0;
-  for (const [start, end] of claveSpans(textValue)) { html += esc(textValue.slice(previousEnd, start)) + '<mark class="kw">' + esc(textValue.slice(start, end)) + '</mark>'; previousEnd = end; }
-  return html + esc(textValue.slice(previousEnd));
-}
 
 // ───────── código: detección y marcado (SQL, comandos, etiquetas, funciones, rutas…) ─────────
 const SQL_KW = 'ALTER|MODIFY|ADD|COLUMN|TABLE|CREATE|DROP|SAVEPOINT|INTO|SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|LEFT OUTER JOIN|RIGHT OUTER JOIN|FULL OUTER JOIN|LEFT JOIN|RIGHT JOIN|INNER JOIN|CROSS JOIN|NATURAL JOIN|JOIN|ON|AS|AND|OR|NOT NULL|NOT|NULL|IS|IN|BETWEEN|LIKE|DISTINCT|UNION ALL|UNION|INSERT INTO|VALUES|UPDATE|SET|DELETE FROM|CREATE TABLE|CREATE VIEW|CREATE INDEX|ALTER TABLE|DROP TABLE|DROP VIEW|DROP INDEX|PRIMARY KEY|FOREIGN KEY|REFERENCES|GRANT|REVOKE|COMMIT|ROLLBACK|TRUNCATE|ASC|DESC|LIMIT|EXISTS|ALL|ANY|COUNT|SUM|AVG|MAX|MIN';
@@ -132,7 +127,6 @@ function rangosCodigo(text: string): Span[] {
   for (const currentRange of mergedRanges) { const previousRange = combinedRanges[combinedRanges.length - 1]; if (previousRange && currentRange[0] >= previousRange[1] && GAP.test(text.slice(previousRange[1], currentRange[0]))) previousRange[1] = currentRange[1]; else combinedRanges.push([...currentRange]); }
   return combinedRanges;
 }
-export function codeSpans(text: unknown): Span[] { return rangosCodigo(String(text ?? '')); }
 const codeInner = (h: string) => h.replace(SQL_KW_RE, '<b class="sk">$1</b>');
 function richCitationMarkup(text: string, emphasis: Span | null, escapeHtml: (value: unknown) => string): string {
   const codeRanges = rangosCodigo(text);

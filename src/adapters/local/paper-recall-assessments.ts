@@ -1,5 +1,4 @@
-import { createPaperRecallAssessment, mergePaperRecallAssessments, type PaperRecallAssessment, type PaperRecallRating } from '../../core/domain/paper-recall-assessment.js';
-import { localTrainingDateKey } from '../../core/domain/study-training-session.js';
+import { mergePaperRecallAssessments, type PaperRecallAssessment } from '../../core/domain/paper-recall-assessment.js';
 
 const keyFor = (accountId: string | null) => `tai.paper-recall.v1.${encodeURIComponent(accountId || 'guest')}`;
 
@@ -20,11 +19,4 @@ export function mergePaperRecallAssessmentRecords(accountId: string | null, inco
   try { localStorage.setItem(keyFor(accountId), JSON.stringify(merged)); }
   catch { return false; /* Paper study and the session remain usable when browser storage is unavailable. */ }
   return true;
-}
-
-export function recordPaperRecallAssessment(accountId: string | null, topicId: string, rating: PaperRecallRating, timestamp: number): PaperRecallAssessment | null {
-  const existing = readPaperRecallAssessments(accountId).find(item => item.id === `${localTrainingDateKey(timestamp)}:${topicId}`);
-  const assessment = createPaperRecallAssessment(topicId, rating, existing ? Math.max(timestamp, existing.ratedAt + 1) : timestamp);
-  if (!assessment) return null;
-  return mergePaperRecallAssessmentRecords(accountId, [assessment]) ? assessment : null;
 }

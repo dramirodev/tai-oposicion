@@ -347,15 +347,6 @@ export function pushTrainingSession(session: DailyTrainingSession): void {
   void adapter.push(session);
 }
 
-export function pushPaperRecallAssessments(): void {
-  if (!canSync() || !uid || !paperRecallStore) return;
-  const targetUid = uid;
-  const adapter = createPaperRecallSyncAdapter({
-    db, uid:targetUid, store:paperRecallStore, isActive:() => uid === targetUid && canSync(), onSynced:ok, onWriteError:writeErr,
-  });
-  void adapter.push();
-}
-
 export function pushPaperTestAttempts(): void {
   if (!canSync() || !uid || !paperTestAttemptStore) return;
   const targetUid = uid;

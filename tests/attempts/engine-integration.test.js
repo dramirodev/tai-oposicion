@@ -348,10 +348,10 @@ describe('integración del motor con el historial local', () => {
     expect(engine.revealCurrentSolution()).toBe(false);
     expect(engine.setCurrentConfidence('sure')).toBe(true);
     expect(engine.toggleCurrentDiscardedOption(0)).toBe(true);
-    engine.answerCurrentDeferred(1);
+    engine.answerDeferred(engine.getCurrentRun(), 1);
     expect(engine.setCurrentConfidence('guess')).toBe(false);
     expect(engine.toggleCurrentDiscardedOption(0)).toBe(false);
-    engine.answerCurrentDeferred(2); // La edición de respuestas del simulacro se conserva.
+    engine.answerDeferred(engine.getCurrentRun(), 2); // La edición de respuestas del simulacro se conserva.
     expect(engine.getCurrentRun().ans[0]).toBe(2);
     const result = engine.finishRun(run);
     expect(result.confidences[0]).toBe('sure');

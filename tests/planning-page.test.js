@@ -26,7 +26,7 @@ function servicesFor(overview, overrides = {}) {
   return { home, settings };
 }
 const overview = (trainingPlan = newTopicPlan, extra = {}) => ({
-  completedSessions:0, blocks:[], seen:0, total:100, answers:0, streak:0, daysToExam:null, due:0, cardsDue:0,
+  completedSessions:0, blocks:[], seen:0, total:100, answers:0, streak:0, daysToExam:null, due:0,
   quickCount:5, slowCount:0, failures:0, studiedTopics:0, studiedTopicDetails:[], topicCount:36, weakTopics:0,
   masteredTopics:0, assessedTopics:0, trainingDue:{ cards:0, questions:0 }, trainingPlan, trainingSession:null,
   nextNewTopic:{ id:'T1.01', name:'Organización del Estado' }, ...extra,
@@ -284,7 +284,7 @@ it('guarda la nueva fecha de cada repaso programado por separado', async () => {
 
 it('muestra descanso y deja fuera tareas atrasadas sin temas vistos', async () => {
   const rest = { weekday:0, minutes:0, restDay:true, activities:[] };
-  renderApp(createElement(PlanningPage), { services:servicesFor(overview(rest, { due:12, cardsDue:8 })) });
+  renderApp(createElement(PlanningPage), { services:servicesFor(overview(rest, { due:12 })) });
   expect(await screen.findByText(/Hoy es descanso/)).toBeInTheDocument();
   expect(screen.getByText(/El trabajo pendiente no se acumula/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name:/Comenzar sesión/ })).not.toBeInTheDocument();

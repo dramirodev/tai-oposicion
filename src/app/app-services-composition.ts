@@ -31,9 +31,8 @@ import { createTopicProgressComposition } from './composition/topics/topic-progr
 import { createAcademyStudyProgressComposition } from './composition/topics/academy-study-progress-composition.js';
 import { formatPendingRunPrompt } from '../shared/presentation/pending-run.ts';
 import { createAccountRecovery } from '../core/application/recover-account.js';
-import type { Origin, QuestionStats, StudyReviewMode, TrainingActivity, TrainingCalendarEvent, TrainingPreferences } from '../core/domain/entities.js';
+import type { Origin, QuestionStats, TrainingActivity, TrainingCalendarEvent, TrainingPreferences } from '../core/domain/entities.js';
 import type { TrainingActivityReference } from '../core/domain/study-training-session.js';
-import type { PaperRecallRating } from '../core/domain/paper-recall-assessment.js';
 import { daysUntilStudyDate, isStudyDateKey } from '../core/domain/study-training-calendar.js';
 import { buildDailyTrainingPlan, normalizeTrainingPreferences, selectNextAcademyTopic } from '../core/domain/study-training-plan.js';
 import { buildTrainingCalendarEvent } from '../core/domain/study-training-events.js';
@@ -109,7 +108,7 @@ const recover = createAccountRecovery(localStudyProgressGateway.accountId, () =>
 const dominioTemas = createTopicMasteryComposition({ progressRepository: localProgressRepository, accountId: localStudyProgressGateway.accountId, questionIdsForTopic: topicId => studyQuestionCatalog.getMetadataSnapshot()?._by[topicId] || [], now: studyQuestionCatalog.now });
 const progressPorTema = createTopicProgressComposition({ progressRepository: localProgressRepository, accountId: localStudyProgressGateway.accountId, questionIdsForTopic: topicId => studyQuestionCatalog.getMetadataSnapshot()?._by[topicId] || [] });
 const trainingSession = createTrainingSessionComposition({ accountId: localStudyProgressGateway.accountId, now: studyQuestionCatalog.now, push: session => { void sync.pushTrainingSession(session); } });
-const paperRecall = createPaperRecallComposition({ accountId: localStudyProgressGateway.accountId, now: studyQuestionCatalog.now, push: () => { void sync.pushPaperRecallAssessments(); } });
+const paperRecall = createPaperRecallComposition({ accountId: localStudyProgressGateway.accountId });
 const paperTestAttempts = createPaperTestAttemptComposition({ accountId: localStudyProgressGateway.accountId, now: studyQuestionCatalog.now, push: () => { void sync.pushPaperTestAttempts(); } });
 const weeklyStudyAgenda = createWeeklyStudyAgendaComposition({
   accountId: localStudyProgressGateway.accountId,
@@ -300,10 +299,6 @@ const settingsServices = {
     const index = settingsIndex || await getIndex(); settingsIndex = index;
     settingsOffline = await downloadOffline(index, progress, isCurrent);
     notifySettings(); return settingsOffline;
-  },
-  async exportAnki() {
-    const cards = await allCards(), clean = (value: unknown) => String(value).replace(/[\t\r\n]+/g, ' ');
-    return '#separator:tab\n#html:false\n#tags column:4\n' + cards.map(card => [clean(card.q), clean(card.a), clean(card.ref || ''), clean((card.t || '').replace('.', '_') + ' ' + (card.tipo || ''))].join('\t')).join('\n');
   },
   async exportBackup() {
     const account = localStudyProgressGateway.accountId() || 'guest';
@@ -751,7 +746,6 @@ export const studyServices: StudyServices = {
       const dueIds = await dueQuestionIds();
       const due = dueIds.length;
       const cardReviews = localCardProgressGateway.getCardReviews();
-      const cardDueCount = Object.values(cardReviews).filter(record => record.dueAt <= studyQuestionCatalog.now()).length;
       const failureIds = falladasIds();
       const failureCount = failureIds.length;
       const streak = calculateStudyStreak(progress.answerTimestamps, Date.now());
@@ -792,7 +786,6 @@ export const studyServices: StudyServices = {
           return { name, total: topics.length, mastered: topics.filter(topic => topic.est === 'g').length,
             assessed: topics.filter(topic => topic.est !== 'n').length };
         }),
-        cardsDue: cardDueCount,
         trainingDue: { questions: studiedDueCount, cards: studiedCardDueCount }, trainingFailures:studiedFailureCount,
         quickCount: progress.quickCount, slowCount: progress.slowCount, failures: failureCount,
         studiedTopics: seenTopics.length, topicCount: index.temas.length,
@@ -818,7 +811,6 @@ export const studyServices: StudyServices = {
       }
       return completed;
     },
-    recordPaperRecall(topicId: string, rating: PaperRecallRating) { return paperRecall.record(topicId, rating); },
     recordPaperTestSegment(input: Parameters<typeof paperTestAttempts.record>[0], existingId?: string) { return paperTestAttempts.record(input, existingId); },
     voidPaperTestSegment(id: string) { return paperTestAttempts.void(id); },
     scheduledStudyActivities() { return trainingCalendar.get(); },
@@ -829,13 +821,6 @@ export const studyServices: StudyServices = {
     recoverWeeklyStudyAgenda(proposal) { return weeklyStudyAgenda.recover(proposal); },
     addWeeklyStudyAgendaPlan(proposal) { return weeklyStudyAgenda.addPlan(proposal); },
     setWeeklyStudyAgendaItemStatus(id, status) { return weeklyStudyAgenda.setStatus(id, status); },
-    setTrainingReviewMode(topicId: string, mode: StudyReviewMode | null) {
-      const preferences = normalizeTrainingPreferences(localStudyProgressGateway.getPreferences().training);
-      const reviewModesByTopic = { ...preferences.reviewModesByTopic };
-      if (mode) reviewModesByTopic[topicId] = mode;
-      else delete reviewModesByTopic[topicId];
-      localStudyProgressGateway.updatePreferences(current => ({ ...current, training: { ...preferences, reviewModesByTopic } }));
-    },
     quickSession, startReview: (topicIds, dailyTrainingActivity, reference) => startRepaso(topicIds, dailyTrainingActivity, reference), openMenu,
     login: sync.login, requestAccess: async () => await sync.requestAccess(), notify: toast,
   },

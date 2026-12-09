@@ -19,9 +19,8 @@ function request(input: Omit<DialogRequest, 'id' | 'done' | 'prev'>, signal?: Ab
     dialogStore.getState().addDialog(dialog);
   });
 }
-export const ask = (msg: string, okLabel = 'Aceptar', danger = false, signal?: AbortSignal): Promise<boolean> => request({ kind: 'ask', msg, title: '', label: okLabel, danger }, signal);
-export const notice = async (msg: string, title = '', okLabel = 'Entendido'): Promise<void> => { await request({ kind: 'notice', msg, title, label: okLabel, danger: false }); };
+export const ask = (msg: string, okLabel = 'Aceptar', danger = false, signal?: AbortSignal): Promise<boolean> => request({ kind: 'ask', msg, label: okLabel, danger }, signal);
 export const showMenu = async (groups: MenuGroup[], current: string, navigate: (html: string) => void): Promise<void> => {
   if (dialogStore.getState().hasMenu()) return;
-  await request({ kind: 'menu', groups, current, navigate, msg: '', title: '', label: '', danger: false });
+  await request({ kind: 'menu', groups, current, navigate, msg: '', label: '', danger: false });
 };

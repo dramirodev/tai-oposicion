@@ -40,15 +40,10 @@ it('React usa un diálogo nativo, conserva el foco y permite cancelación por Ab
   await user.click(screen.getByRole('button', { name: 'Aceptar' })); expect(await second).toBe(true);
   unmount();
 });
-it('React conserva notice y toast con acción', async () => {
+it('React conserva toast con acción', async () => {
   const user = userEvent.setup();
   const api = await import('../src/shared/ui/dialog-actions.js');
   const unmount = mountProvider();
-  const done = api.notice('Mensaje', 'Aviso', 'Vale');
-  expect(await screen.findByText('Mensaje')).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Aviso' })).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Vale' }));
-  await done;
   const action = vi.fn(); api.toast('Actualización', { label: 'Actualizar', fn: action });
   await user.click(await screen.findByRole('button', { name: 'Actualizar' })); expect(action).toHaveBeenCalledOnce();
   unmount();

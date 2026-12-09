@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWeeklyStudyAgendaComposition } from '../../src/app/composition/trainers/weekly-study-agenda-composition.ts';
-import { addSectionRecallFollowUpsToWeeklyProposal, applyWeeklyAgendaPlan, applyWeeklyAgendaRecovery, dailyTrainingPlanFromAgenda, emptyWeeklyStudyAgenda, findMatchingPlannedAgendaItem, isWeeklyStudyAgenda, mergeWeeklyStudyAgenda, proposeWeeklyAgendaPlan, proposeWeeklyAgendaRecovery, replaceWeeklyAgendaWeek, updateWeeklyAgendaItemStatus, weekStartForStudyDate } from '../../src/core/domain/study-weekly-agenda.ts';
+import { applyWeeklyAgendaPlan, applyWeeklyAgendaRecovery, dailyTrainingPlanFromAgenda, emptyWeeklyStudyAgenda, findMatchingPlannedAgendaItem, isWeeklyStudyAgenda, mergeWeeklyStudyAgenda, proposeWeeklyAgendaPlan, proposeWeeklyAgendaRecovery, replaceWeeklyAgendaWeek, updateWeeklyAgendaItemStatus, weekStartForStudyDate } from '../../src/core/domain/study-weekly-agenda.ts';
 import { readWeeklyStudyAgenda } from '../../src/adapters/local/weekly-study-agenda.ts';
 import { DEFAULT_TRAINING_PREFERENCES } from '../../src/core/domain/study-training-plan.ts';
 
@@ -145,33 +145,6 @@ describe('propuesta semanal persistida', () => {
     expect(dailyTrainingPlanFromAgenda({ plan, agenda, dateKey:'2026-11-02', studiedTopicIds:[] })).toEqual(resolved);
   });
 
-  it('no genera recuerdo libre aunque existan seguimientos explícitos y material vigente', () => {
-    const source = { id:'source-check-0001', topicId:'T1.01', sectionId:'ci-0123456789abcdefabcd', materialPath:'T1.01/Temario.pdf', sourceHash:'a'.repeat(64), outlineFingerprint:'b'.repeat(64), occurredAt:10, kind:'self-check', timing:'immediate', rating:'partial' };
-    const followUp = { ...source, id:'follow-up-0001', occurredAt:20, kind:'follow-up', followUpId:source.id, sourceSelfCheckEventId:source.id, dueDateKey:'2026-11-10', status:'scheduled', sectionTitle:'1. INTRODUCCIÓN', printedPage:3 };
-    const selection = { topicId:'T1.01', materials:[{ path:source.materialPath, sourceHash:source.sourceHash, outlineFingerprint:source.outlineFingerprint, outlineStructureFingerprint:'c'.repeat(64), role:'syllabus' }], revision:1, updatedAt:1 };
-    const proposal = { baseRevision:0, targetWeekStart:'2026-11-09', items:[], skippedDays:[], missingTopicIds:[], plannedNewTopicIds:[], contentInventoryStatus:'manifest', omittedContentActivities:[], horizonCapacityGapBefore:null, acceleratedNewTopicIds:[], horizonCapacityGapAfter:null, sectionRecallSummary:{ added:0, stale:0, noCapacity:0, alreadyIncluded:0 } };
-    const added = addSectionRecallFollowUpsToWeeklyProposal({ proposal, agenda:emptyWeeklyStudyAgenda(), todayKey:'2026-11-09',
-      preferences:{ ...DEFAULT_TRAINING_PREFERENCES, minutesByDay:[120, 120, 120, 120, 120, 0, 0] }, scheduledActivities:[], selections:[selection], events:[source, followUp],
-      materialIndex:{ 'T1.01':[{ path:source.materialPath, kind:'syllabus', sha256:source.sourceHash, outlineFingerprint:source.outlineFingerprint, outlineStructureFingerprint:'c'.repeat(64) }] },
-    });
-    expect(added.items).toEqual([]);
-    expect(added.sectionRecallSummary).toEqual({ added:0, stale:0, noCapacity:0, alreadyIncluded:0 });
-    expect(proposal.items).toEqual([]);
-    expect(followUp.status).toBe('scheduled');
-  });
-
-  it('no propone más de doce pasos diarios al añadir repasos de apartado', () => {
-    const source = { id:'source-check-cap', topicId:'T1.01', sectionId:'ci-0123456789abcdefabcd', materialPath:'T1.01/Temario.pdf', sourceHash:'a'.repeat(64), outlineFingerprint:'b'.repeat(64), occurredAt:10, kind:'self-check', timing:'immediate', rating:'partial' };
-    const followUp = { ...source, id:'follow-up-cap', occurredAt:20, kind:'follow-up', followUpId:source.id, sourceSelfCheckEventId:source.id, dueDateKey:'2026-11-10', status:'scheduled' };
-    const selection = { topicId:'T1.01', materials:[{ path:source.materialPath, sourceHash:source.sourceHash, outlineFingerprint:source.outlineFingerprint, outlineStructureFingerprint:'c'.repeat(64), role:'syllabus' }], revision:1, updatedAt:1 };
-    const baseItems = Array.from({ length:12 }, (_, index) => item({ id:`planned-${index}`, weekStart:'2026-11-09', dateKey:'2026-11-10', minutes:5 }));
-    const agenda = { ...emptyWeeklyStudyAgenda(), revision:1, updatedAt:100, items:baseItems };
-    const proposal = { baseRevision:1, targetWeekStart:'2026-11-09', items:[], skippedDays:[], missingTopicIds:[], plannedNewTopicIds:[], contentInventoryStatus:'manifest', omittedContentActivities:[], horizonCapacityGapBefore:null, acceleratedNewTopicIds:[], horizonCapacityGapAfter:null, sectionRecallSummary:{ added:0, stale:0, noCapacity:0, alreadyIncluded:0 } };
-    const result = addSectionRecallFollowUpsToWeeklyProposal({ proposal, agenda, todayKey:'2026-11-09', preferences:DEFAULT_TRAINING_PREFERENCES, scheduledActivities:[], selections:[selection], events:[source, followUp], materialIndex:{ 'T1.01':[{ path:source.materialPath, kind:'syllabus', sha256:source.sourceHash, outlineFingerprint:source.outlineFingerprint, outlineStructureFingerprint:'c'.repeat(64) }] } });
-    expect(result.items).toEqual([]);
-    expect(result.sectionRecallSummary).toMatchObject({ added:0, noCapacity:0 });
-  });
-
   it('deja sin ubicar recuperaciones cuando la fecha ya tiene doce actividades', () => {
     const fullDay = Array.from({ length:60 }, (_, index) => item({ id:`day-${index}`, weekStart:'2026-11-09', dateKey:`2026-11-${String(10 + Math.floor(index / 12)).padStart(2, '0')}`, minutes:5 }));
     const overdue = item({ id:'overdue-overflow', weekStart:'2026-11-02', dateKey:'2026-11-08', kind:'topicTest', topicIds:['T1.01'], minutes:5 });
@@ -189,39 +162,19 @@ describe('propuesta semanal persistida', () => {
     expect(replaceWeeklyAgendaWeek(agenda, '2026-11-09', overLimit, 100)).toBeNull();
   });
 
-  it('deja fuera de propuesta el recuerdo antiguo, las versiones obsoletas y lo ya planificado', () => {
-    const source = { id:'source-check-0002', topicId:'T1.01', sectionId:'ci-0123456789abcdefabcd', materialPath:'T1.01/Temario.pdf', sourceHash:'a'.repeat(64), outlineFingerprint:'b'.repeat(64), occurredAt:10, kind:'self-check', timing:'delayed', rating:'partial' };
-    const followUp = { ...source, id:'follow-up-0002', occurredAt:20, kind:'follow-up', followUpId:source.id, sourceSelfCheckEventId:source.id, dueDateKey:'2026-11-10', status:'scheduled' };
-    const selection = { topicId:'T1.01', materials:[{ path:source.materialPath, sourceHash:source.sourceHash, outlineFingerprint:source.outlineFingerprint, outlineStructureFingerprint:'c'.repeat(64), role:'syllabus' }], revision:1, updatedAt:1 };
-    const proposal = { baseRevision:0, targetWeekStart:'2026-11-09', items:[], skippedDays:[], missingTopicIds:[], plannedNewTopicIds:[], contentInventoryStatus:'manifest', omittedContentActivities:[], horizonCapacityGapBefore:null, acceleratedNewTopicIds:[], horizonCapacityGapAfter:null, sectionRecallSummary:{ added:0, stale:0, noCapacity:0, alreadyIncluded:0 } };
-    const stale = addSectionRecallFollowUpsToWeeklyProposal({ proposal, agenda:emptyWeeklyStudyAgenda(), todayKey:'2026-11-09', preferences:DEFAULT_TRAINING_PREFERENCES, scheduledActivities:[], selections:[selection], events:[source, followUp], materialIndex:{ 'T1.01':[{ path:source.materialPath, kind:'syllabus', sha256:'d'.repeat(64), outlineFingerprint:'b'.repeat(64), outlineStructureFingerprint:'c'.repeat(64) }] } });
-    expect(stale.sectionRecallSummary.stale).toBe(0);
-    const already = addSectionRecallFollowUpsToWeeklyProposal({ proposal, agenda:{ ...emptyWeeklyStudyAgenda(), items:[item({ id:`section-follow-up:${source.id}:2026-11-09`, weekStart:'2026-11-09', dateKey:'2026-11-10', kind:'sectionRecall', topicIds:['T1.01'], sectionRecall:{ followUpId:source.id, sourceSelfCheckEventId:source.id, sectionId:source.sectionId, materialPath:source.materialPath, sourceHash:source.sourceHash, outlineFingerprint:source.outlineFingerprint, dueDateKey:followUp.dueDateKey } })] }, todayKey:'2026-11-09', preferences:DEFAULT_TRAINING_PREFERENCES, scheduledActivities:[], selections:[selection], events:[source, followUp], materialIndex:{ 'T1.01':[{ path:source.materialPath, kind:'syllabus', sha256:source.sourceHash, outlineFingerprint:source.outlineFingerprint, outlineStructureFingerprint:'c'.repeat(64) }] } });
-    expect(already.sectionRecallSummary.alreadyIncluded).toBe(0);
-  });
-
-  it('conserva comprobaciones antiguas sin regenerarlas y rechaza la revisión concurrente', () => {
-    const source = { id:'source-check-0003', topicId:'T1.01', sectionId:'ci-0123456789abcdefabcd', materialPath:'T1.01/Temario.pdf', sourceHash:'a'.repeat(64), outlineFingerprint:'b'.repeat(64), occurredAt:10, kind:'self-check', timing:'immediate', rating:'partial' };
-    const followUp = { ...source, id:'follow-up-0003', occurredAt:20, kind:'follow-up', followUpId:source.id, sourceSelfCheckEventId:source.id, dueDateKey:'2026-11-10', status:'scheduled' };
-    const selection = { topicId:'T1.01', materials:[{ path:source.materialPath, sourceHash:source.sourceHash, outlineFingerprint:source.outlineFingerprint, outlineStructureFingerprint:'c'.repeat(64), role:'syllabus' }], revision:1, updatedAt:1 };
-    const materialIndex = { 'T1.01':[{ path:source.materialPath, kind:'syllabus', sha256:source.sourceHash, outlineFingerprint:source.outlineFingerprint, outlineStructureFingerprint:'c'.repeat(64) }] };
-    const preferences = { ...DEFAULT_TRAINING_PREFERENCES, minutesByDay:[120, 120, 120, 120, 120, 0, 0] };
-    const proposal = { baseRevision:0, targetWeekStart:'2026-11-09', items:[], skippedDays:[], missingTopicIds:[], plannedNewTopicIds:[], contentInventoryStatus:'manifest', omittedContentActivities:[], horizonCapacityGapBefore:null, acceleratedNewTopicIds:[], horizonCapacityGapAfter:null, sectionRecallSummary:{ added:0, stale:0, noCapacity:0, alreadyIncluded:0 } };
-    const first = addSectionRecallFollowUpsToWeeklyProposal({ proposal, agenda:emptyWeeklyStudyAgenda(), todayKey:'2026-11-09', preferences, scheduledActivities:[], selections:[selection], events:[source, followUp], materialIndex });
-    expect(first.items).toEqual([]);
+  it('conserva comprobaciones antiguas y rechaza propuestas vacías o con revisión obsoleta', () => {
+    const sourceId = 'source-check-0003';
     const legacyItem = item({ id:'legacy-section-check', kind:'sectionRecall', weekStart:'2026-11-09', dateKey:'2026-11-10',
-      sectionRecall:{ followUpId:source.id, sourceSelfCheckEventId:source.id, sectionId:source.sectionId, materialPath:source.materialPath,
-        sourceHash:source.sourceHash, outlineFingerprint:source.outlineFingerprint, dueDateKey:'2026-11-10' } });
+      sectionRecall:{ followUpId:sourceId, sourceSelfCheckEventId:sourceId, sectionId:'ci-0123456789abcdefabcd', materialPath:'T1.01/Temario.pdf',
+        sourceHash:'a'.repeat(64), outlineFingerprint:'b'.repeat(64), dueDateKey:'2026-11-10' } });
     const legacyAgenda = { ...emptyWeeklyStudyAgenda(), revision:1, updatedAt:100, items:[legacyItem] };
     expect(isWeeklyStudyAgenda(legacyAgenda)).toBe(true);
     const skippedAgenda = updateWeeklyAgendaItemStatus(legacyAgenda, legacyItem.id, 'skipped', 110);
     expect(skippedAgenda.items[0].sectionRecall).toEqual(legacyItem.sectionRecall);
-    const secondProposal = { ...proposal, baseRevision:skippedAgenda.revision };
-    const second = addSectionRecallFollowUpsToWeeklyProposal({ proposal:secondProposal, agenda:skippedAgenda, todayKey:'2026-11-09', preferences, scheduledActivities:[], selections:[selection], events:[source, followUp], materialIndex });
-    expect(second.items).toEqual([]);
-    expect(applyWeeklyAgendaPlan(skippedAgenda, second, 120)).toBeNull();
+    const emptyProposal = { baseRevision:skippedAgenda.revision, targetWeekStart:'2026-11-09', items:[], skippedDays:[], missingTopicIds:[], plannedNewTopicIds:[], contentInventoryStatus:'manifest', omittedContentActivities:[], horizonCapacityGapBefore:null, acceleratedNewTopicIds:[], horizonCapacityGapAfter:null };
+    expect(applyWeeklyAgendaPlan(skippedAgenda, emptyProposal, 120)).toBeNull();
     expect(skippedAgenda.items[0]).toMatchObject({ id:legacyItem.id, status:'skipped', sectionRecall:legacyItem.sectionRecall });
-    expect(applyWeeklyAgendaPlan({ ...skippedAgenda, revision:skippedAgenda.revision + 1 }, second, 130)).toBeNull();
+    expect(applyWeeklyAgendaPlan({ ...skippedAgenda, revision:skippedAgenda.revision + 1 }, { ...emptyProposal, items:[item({ id:'x', weekStart:'2026-11-09', dateKey:'2026-11-10', minutes:5 })] }, 130)).toBeNull();
   });
 
   it('enlaza el cierre del paso con una única actividad pendiente de la fecha y no vuelve a marcar una repetición', () => {

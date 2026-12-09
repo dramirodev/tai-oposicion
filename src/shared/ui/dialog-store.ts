@@ -6,9 +6,8 @@ export type MenuAction = string | (() => void);
 export type MenuGroup = [string, [LucideIcon, string, string, MenuAction][]];
 export interface DialogRequest {
   id: number;
-  kind: 'ask' | 'notice' | 'menu';
+  kind: 'ask' | 'menu';
   msg: string;
-  title: string;
   label: string;
   danger: boolean;
   prev: Element | null;

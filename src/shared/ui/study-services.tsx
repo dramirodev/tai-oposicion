@@ -1,15 +1,14 @@
 import type { OfficialExamResult, OfficialExamRun, OfficialScenarioId } from '../../core/domain/simulation-scenarios.js';
 import { createContext, useContext } from 'react';
 import type { StatsComparison, StatsSnapshot, StatsWeek, TopicProgress } from '../../core/application/stats/statistics-model.js';
-import type { StudyReviewMode, TrainingActivity, TrainingCalendarEvent, TrainingPreferences } from '../../core/domain/entities.js';
+import type { TrainingActivity, TrainingCalendarEvent, TrainingPreferences } from '../../core/domain/entities.js';
 import type { DailyTrainingPlan } from '../../core/domain/study-training-plan.js';
 import type { DailyTrainingSession, TrainingSessionHistoryEntry } from '../../core/domain/study-training-session.js';
-import type { PaperRecallAssessment, PaperRecallRating } from '../../core/domain/paper-recall-assessment.js';
+import type { PaperRecallAssessment } from '../../core/domain/paper-recall-assessment.js';
 import type { PaperTestAttemptSegment } from '../../core/domain/paper-test-attempt.js';
 import type { ScheduleDecision, ScheduledStudyActivity, ScheduledStudyActivityKind } from '../../core/domain/study-training-calendar.js';
 import type { ObservedStudyTime } from '../../core/domain/attempts/observed-study-time.js';
 import type { ExplanationLookup } from '../../core/domain/explanations.js';
-import type { SelfAssessment } from '../../core/domain/attempts/transitions.js';
 import type { SimulationScoringPolicy } from '../../core/domain/simulation-scoring.js';
 import type { WeeklyAgendaItem, WeeklyAgendaPlanProposal, WeeklyAgendaRecoveryProposal, WeeklyStudyAgenda } from '../../core/domain/study-weekly-agenda.js';
 import type { TopicReviewEvidence } from '../../core/domain/study-review-intervention.js';
@@ -25,7 +24,7 @@ export interface StudyContentInventory {
 export interface HomeOverview {
   completedSessions: number; blocks: HomeBlock[];
   seen: number; total: number; answers: number; streak: number; daysToExam: number | null;
-  due: number; cardsDue: number; quickCount: number; slowCount: number; failures: number;
+  due: number; quickCount: number; slowCount: number; failures: number;
   trainingDue: { questions: number; cards: number };
   trainingFailures?: number;
   studiedTopicDetails?: readonly { id: string; name: string }[];
@@ -59,7 +58,6 @@ export interface HomeServices {
   beginTrainingBreak(minutes?: number): DailyTrainingSession | null;
   endTrainingBreak(): DailyTrainingSession | null;
   completeTrainingActivity(activity: TrainingActivity, reference?: import('../../core/domain/study-training-session.js').TrainingActivityReference): DailyTrainingSession | null;
-  recordPaperRecall?(topicId: string, rating: PaperRecallRating): PaperRecallAssessment | null;
   recordPaperTestSegment?(input: Omit<PaperTestAttemptSegment, 'id' | 'dateKey' | 'updatedAt'>, existingId?: string): PaperTestAttemptSegment | null;
   voidPaperTestSegment?(id: string): PaperTestAttemptSegment | null;
   scheduledStudyActivities?(): readonly ScheduledStudyActivity[];
@@ -70,7 +68,6 @@ export interface HomeServices {
   recoverWeeklyStudyAgenda?(proposal: WeeklyAgendaRecoveryProposal): WeeklyStudyAgenda | null;
   addWeeklyStudyAgendaPlan?(proposal: WeeklyAgendaPlanProposal): WeeklyStudyAgenda | null;
   setWeeklyStudyAgendaItemStatus?(id: string, status: 'completed' | 'skipped'): WeeklyStudyAgenda | null;
-  setTrainingReviewMode(topicId: string, mode: StudyReviewMode | null): void;
   openMenu(): void;
   login(): Promise<unknown>;
   requestAccess(): Promise<boolean>;
@@ -257,9 +254,9 @@ export interface StatsServices {
   practiceTopics(ids?: readonly string[], origin?: 'O' | 'A' | 'G'): void; reviewDue(): void; practiceFailures(): void; practiceTrap(id: string): Promise<'started' | 'empty'>; practiceSlow(onlyCorrect: boolean): Promise<'started' | 'empty'>;
 }
 export interface QuizPrompt { nonScoring?: boolean; id: string; topicId: string; topicName: string; origin: 'O' | 'A' | 'G'; year?: string; statement: string; options: readonly string[]; correctIndex: number; context?: string; assumptionText?: string; hasAssumption: boolean; notice: string; citation?: string; source: string; traps: readonly string[]; provisional: boolean; mayExpire: boolean; variant: boolean; contentRevision: string }
-export interface QuizSnapshot { fixedDeadline?: boolean; title: string; index: number; count: number; questionIds: readonly string[]; seconds: number; timeLimitSeconds: number | null; remainingSeconds: number | null; readingWaitSeconds: number; readingGateUntil: number; feedback: boolean; timed: boolean; paused: boolean; readingMode: number; prompt: QuizPrompt; answer?: number; studyState: 'unseen' | 'pending' | 'answered' | 'revealed'; review: readonly number[]; answers: readonly (number | undefined)[]; studyStates: readonly ('unseen' | 'pending' | 'answered' | 'revealed')[]; confidence?: 'sure' | 'betweenTwo' | 'guess'; selfAssessment?: SelfAssessment; discarded: readonly number[]; highlights: readonly ResultHighlight[]; scoreByLuck: number | null; recentAnswer: readonly [number, number] | null; flagged: boolean; failureReason: number | null; report?: ResultReport; cardExists: boolean }
+export interface QuizSnapshot { fixedDeadline?: boolean; title: string; index: number; count: number; questionIds: readonly string[]; seconds: number; timeLimitSeconds: number | null; remainingSeconds: number | null; readingWaitSeconds: number; readingGateUntil: number; feedback: boolean; timed: boolean; paused: boolean; readingMode: number; prompt: QuizPrompt; answer?: number; studyState: 'unseen' | 'pending' | 'answered' | 'revealed'; review: readonly number[]; answers: readonly (number | undefined)[]; studyStates: readonly ('unseen' | 'pending' | 'answered' | 'revealed')[]; confidence?: 'sure' | 'betweenTwo' | 'guess'; discarded: readonly number[]; highlights: readonly ResultHighlight[]; scoreByLuck: number | null; recentAnswer: readonly [number, number] | null; flagged: boolean; failureReason: number | null; report?: ResultReport }
 export type QuizFinishResult = 'finished' | 'cancelled' | 'empty';
-export interface QuizServices { getSnapshot(): QuizSnapshot | null; subscribe(listener: () => void): () => void; startCurrentQuestion(): void; persist(): boolean; tick(): void; setIndex(index: number): void; answer(index: number): void; toggleReview(): void; setConfidence(value: 'sure' | 'betweenTwo' | 'guess'): void; setSelfAssessment(value: SelfAssessment, retryHistory?: boolean): Promise<{ historySaved: boolean; checkpointSaved: boolean }>; toggleDiscard(index: number): void; reveal(): boolean; markBlank(): void; toggleBlank(): void; setPaused(paused: boolean): void; finish(reason?: 'complete' | 'interrupted' | 'timeout'): Promise<QuizFinishResult>; exit(): Promise<void>; cancelConfirmation(): void; toggleFlag(): void; setFailureReason(reason: number): void; markDoubt(): void; markLuck(): void; toggleCard(): void; addHighlight(anchor: { field: 'statement' | `option:${number}`; sourceText: string; start: number; end: number }, category: 'key' | 'doubt'): boolean; removeHighlight(id: string): void; saveReport(reason: string, note: string): void; loadExplanation(): Promise<ExplanationLookup> }
+export interface QuizServices { getSnapshot(): QuizSnapshot | null; subscribe(listener: () => void): () => void; startCurrentQuestion(): void; persist(): boolean; tick(): void; setIndex(index: number): void; answer(index: number): void; toggleReview(): void; setConfidence(value: 'sure' | 'betweenTwo' | 'guess'): void; toggleDiscard(index: number): void; reveal(): boolean; markBlank(): void; toggleBlank(): void; setPaused(paused: boolean): void; finish(reason?: 'complete' | 'interrupted' | 'timeout'): Promise<QuizFinishResult>; exit(): Promise<void>; cancelConfirmation(): void; toggleFlag(): void; setFailureReason(reason: number): void; markDoubt(): void; markLuck(): void; addHighlight(anchor: { field: 'statement' | `option:${number}`; sourceText: string; start: number; end: number }, category: 'key' | 'doubt'): boolean; removeHighlight(id: string): void; saveReport(reason: string, note: string): void; loadExplanation(): Promise<ExplanationLookup> }
 export interface SettingsSnapshot {
   sync: { state: string; user: { name: string; email: string } | null; configured: boolean; lastSync: number; error: string; detail: string; host: string; authDomain: string; accessError: string; requests: readonly AccessMember[] };
   full: boolean; level: string; devMode: string | null; devRevealed: boolean; ui: { visualTheme?: string; theme: string; size: number; lectura: number }; training: TrainingPreferences;
@@ -280,7 +277,7 @@ export interface SettingsServices {
   requestAccess(): Promise<boolean>; login(): Promise<unknown>; logout(): Promise<unknown>; retrySync(): Promise<unknown>;
   checkUpdate(): Promise<string | null | undefined>; applyUpdate(): Promise<void>;
   downloadOffline(progress: (done: number, total: number) => void, isCurrent: () => boolean): Promise<NonNullable<SettingsSnapshot['offline']>>;
-  exportAnki(): Promise<string>; exportBackup(): Promise<string>;
+  exportBackup(): Promise<string>;
   previewBackup(text: string): { summary: string; serialized: string; attemptArchive?: unknown };
   importBackup(serialized: string, attemptArchive?: unknown): Promise<void>;
   resetAll(): void;

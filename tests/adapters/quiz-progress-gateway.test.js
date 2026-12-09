@@ -20,14 +20,14 @@ describe('localQuizProgressGateway', () => {
     expect(localQuizProgressGateway.getUiPreferences()).toEqual({ theme: 'dark', size: 2, lectura: 1 });
   });
 
-  it('notifica los cambios y alterna tarjetas de fallo sin cambiar otros datos', () => {
+  it('notifica los cambios y actualiza dudas y motivo de fallo sin perder el registro', () => {
     const changed = vi.fn();
     const unsubscribe = localQuizProgressGateway.subscribe(changed);
     store.record('q-2', 'T1.02', 0, 200);
-    localQuizProgressGateway.toggleFailureCard('q-2');
-    expect(localQuizProgressGateway.hasFailureCard('q-2')).toBe(true);
-    localQuizProgressGateway.toggleFailureCard('q-2');
-    expect(localQuizProgressGateway.hasFailureCard('q-2')).toBe(false);
+    localQuizProgressGateway.toggleFlag('q-2', 'T1.02');
+    expect(localQuizProgressGateway.getQuestionStats('q-2')?.doubtful).toBe(true);
+    localQuizProgressGateway.setFailureReason('q-2', 'T1.02', 4);
+    expect(localQuizProgressGateway.getQuestionStats('q-2')?.errorReason).toBe(4);
     expect(store.rec('q-2')).toBeDefined();
     expect(changed).toHaveBeenCalled();
     unsubscribe();

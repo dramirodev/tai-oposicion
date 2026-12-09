@@ -36,6 +36,3 @@ export function createSectionProposal(input: {
     provenance: sourceCandidates.length ? 'existing-source-index-and-manual-selection' : 'manual-selection',
   };
 }
-export function mergeSectionProposals(current: readonly SectionProposal[], incoming: readonly SectionProposal[]): SectionProposal[] {
-  return [...new Map([...current, ...incoming].map(proposal => [proposal.id, proposal])).values()].sort((a, b) => a.id.localeCompare(b.id));
-}

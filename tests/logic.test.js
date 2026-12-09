@@ -4,7 +4,8 @@ import { calculateExamScore as nota } from '../src/core/domain/scoring.js';
 import { composeWeightedQuestions, estimateQuickQuestionCount, isQuestionAllowed, pickGuestQuestions, pickQuickQuestions, shuffleItems } from '../src/core/domain/selection.js';
 import { analyzeTopicMastery } from '../src/core/domain/topic-mastery.js';
 import { startOfStudyWeek as weekStart, aggregateWeeklyStudy, slowestQuestions, buildSimulationHistory, compareStudySessions } from '../src/core/domain/study-analytics.js';
-import { aggregateWeeks, slowList, quickQuestionCount as quickN, simHistory, compareSessions, cargaRepasos, motivosFallo, suertes, velocidad } from '../src/features/stats/analytics-mapper.js';
+import { aggregateWeeks, simHistory, compareSessions } from '../src/features/stats/analytics-mapper.js';
+import { countFailureReasons, countLuckyCorrectAnswers, summarizeReadingSpeedFailures } from '../src/core/domain/question-performance.js';
 import { mapTopicMasteryToLegacy as dominioCalc } from '../src/app/mappers/topic-mastery-mapper.js';
 import { createTopicMasteryComposition } from '../src/app/composition/topics/topic-mastery-composition.js';
 import { selectSpacedReviews, countReviewsByDay } from '../src/core/domain/spaced-repetition.js';
@@ -13,7 +14,7 @@ import { ERROR_REPORT_REASONS as MOTIVOS, FAILURE_REASONS as MOTIVOS_FALLO, UI_Z
 import { normalizeUiPreferences as normUi } from '../src/shared/presentation/ui-preferences.js';
 import { swipeDirection as swipeDir, studyKeyAction as keyAction } from '../src/shared/ui/study-input.js';
 import { selectCards as pickCards, summarizeCards as cardStats, cardFromFailedQuestion as cardFromQuestion } from '../src/features/cards/flashcard-mapper.js';
-import { hiliteHtml, claveSpans, claveHtml, richHtml, codeSpans, todoCodigo } from '../src/shared/presentation/study-text.js';
+import { hiliteHtml, claveSpans, richHtml, todoCodigo } from '../src/shared/presentation/study-text.js';
 import { asksForNegativeOption as pideNegativa, minimumReadingSeconds as minLectura } from '../src/core/domain/reading-strategy.js';
 
 const shuffle = (items, random = Math.random) => shuffleItems(items, random);
@@ -164,27 +165,32 @@ describe('evolución semanal', () => {
 });
 
 describe('preguntas lentas', () => {
-  const r = (n, ok, lastRes, secs, tn) => [n, ok, 1, -1, 0, lastRes, 0, secs, tn];
-  const stats = { a: r(3, 3, 1, 90, 3), b: r(2, 0, 0, 100, 2), c: r(1, 1, 1, 20, 1), d: r(4, 4, 1, 0, 0), e: [1, 1, 1, -1, 0, 1, 0] };
+  const stats = [
+    { id: 'a', attempts: 3, correct: 3, lastOutcome: 1, totalSeconds: 90, timedAnswers: 3 },
+    { id: 'b', attempts: 2, correct: 0, lastOutcome: 0, totalSeconds: 100, timedAnswers: 2 },
+    { id: 'c', attempts: 1, correct: 1, lastOutcome: 1, totalSeconds: 20, timedAnswers: 1 },
+    { id: 'd', attempts: 4, correct: 4, lastOutcome: 1, totalSeconds: 0, timedAnswers: 0 },
+    { id: 'e', attempts: 1, correct: 1, lastOutcome: 1, totalSeconds: 0, timedAnswers: 0 },
+  ];
   it('ordena por tiempo medio y excluye las sin cronometrar', () => {
-    const l = slowList(stats); expect(l.map(x => x.id)).toEqual(['b', 'a', 'c']); expect(l[0].avg).toBe(50); expect(l[1].avg).toBe(30);
+    const l = slowestQuestions(stats); expect(l.map(x => x.id)).toEqual(['b', 'a', 'c']); expect(l[0].averageSeconds).toBe(50); expect(l[1].averageSeconds).toBe(30);
   });
   it('filtra las acertadas, el mínimo de intentos y el límite', () => {
-    expect(slowList(stats, { soloAcertadas: true }).map(x => x.id)).toEqual(['a', 'c']);
-    expect(slowList(stats, { min: 2 }).map(x => x.id)).toEqual(['b', 'a']);
-    expect(slowList(stats, { limit: 1 })).toHaveLength(1);
+    expect(slowestQuestions(stats, { onlyLastCorrect: true }).map(x => x.id)).toEqual(['a', 'c']);
+    expect(slowestQuestions(stats, { minimumTimedAnswers: 2 }).map(x => x.id)).toEqual(['b', 'a']);
+    expect(slowestQuestions(stats, { limit: 1 })).toHaveLength(1);
   });
 });
 
 describe('sesión rápida', () => {
   const Q = (t, n, p = t) => Array.from({ length: n }, (_, i) => ({ i: `${p}-${i}`, t }));
-  it('quickN: 10 por defecto y se ajusta a tu ritmo con límites', () => {
-    expect(quickN({})).toBe(10);
-    const rapido = Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['q' + i, [1, 1, 1, -1, 0, 1, 0, 10, 1]]));
-    expect(quickN(rapido)).toBe(15); // 10 s por pregunta → tope 15
-    const lento = Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['q' + i, [1, 1, 1, -1, 0, 1, 0, 100, 1]]));
-    expect(quickN(lento)).toBe(6); // 100 s → mínimo 6
-    expect(quickN({ a: [1, 1, 1, -1, 0, 1, 0, 100, 1] })).toBe(10); // con menos de 10 muestras se ignora
+  it('estimateQuickQuestionCount: 10 por defecto y se ajusta a tu ritmo con límites', () => {
+    expect(estimateQuickQuestionCount([])).toBe(10);
+    const rapido = Array.from({ length: 12 }, () => ({ totalSeconds: 10, count: 1 }));
+    expect(estimateQuickQuestionCount(rapido)).toBe(15); // 10 s por pregunta → tope 15
+    const lento = Array.from({ length: 12 }, () => ({ totalSeconds: 100, count: 1 }));
+    expect(estimateQuickQuestionCount(lento)).toBe(6); // 100 s → mínimo 6
+    expect(estimateQuickQuestionCount([{ totalSeconds: 100, count: 1 }])).toBe(10); // con menos de 10 muestras se ignora
   });
   it('mezcla repasos (≤60 %) y nuevas hasta N, sin duplicados', () => {
     const r = pickQuick(Q('D', 10), [Q('A', 10), Q('B', 10)], 10);
@@ -299,22 +305,39 @@ describe('repaso espaciado: prioridad, calendario y motivos', () => {
     for (let k = 1; k < r.length - 1; k++) expect(r[k].t === r[k - 1].t && r.slice(k).some(x => x.t !== r[k].t)).toBe(false);
     expect(pickRepaso([], 5)).toEqual([]);
   });
-  it('cargaRepasos agrupa por día y acumula las atrasadas en hoy', () => {
+  it('countReviewsByDay agrupa por día y acumula las atrasadas en hoy', () => {
     const now = new Date(2026, 9, 22, 15).getTime(), D = 86400000, d0 = new Date(2026, 9, 22).getTime();
-    const st = { a: [1, 0, 0, 0, d0 - 3 * D, 0], b: [1, 0, 0, 1, d0 + 1000, 0], c: [1, 0, 0, 0, d0 + 2 * D + 5, 0], d: [1, 0, 0, -1, 0, 0], e: [1, 0, 0, 2, d0 + 40 * D, 0], syllabus: [1, 0, d0, -1, 0, 1, 0, 0, 0, 0, 0, 1, d0 + D] };
-    const c = cargaRepasos(st, now, 14);
+    const st = [
+      { intervalStep: 0, dueAt: d0 - 3 * D },
+      { intervalStep: 1, dueAt: d0 + 1000 },
+      { intervalStep: 0, dueAt: d0 + 2 * D + 5 },
+      { intervalStep: -1, dueAt: 0 },
+      { intervalStep: 2, dueAt: d0 + 40 * D },
+      { intervalStep: -1, dueAt: 0, lastSeenAt: d0, lastResult: 1, syllabusReviewed: true, syllabusReviewedAt: d0 + D },
+    ];
+    const c = countReviewsByDay(st, now, 14);
     expect(c[0]).toBe(2); expect(c[2]).toBe(1); expect(c[3]).toBe(1); expect(c.reduce((a, b) => a + b, 0)).toBe(4);
   });
-  it('motivosFallo cuenta solo si la última respuesta fue fallo', () => {
-    const st = { a: [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], b: [1, 0, 0, 0, 0, 0, 0, 0, 0, 2], c: [1, 1, 0, -1, 0, 1, 0, 0, 0, 2], d: [1, 0, 0, 0, 0, 0, 0, 0, 0, 2] };
-    expect(motivosFallo(st)).toEqual([0, 1, 2, 0, 0, 0, 0, 0]); expect(MOTIVOS_FALLO.length).toBe(8); expect(MOTIVOS_FALLO[5]).toBe('No lo sabía');
+  it('countFailureReasons cuenta solo si la última respuesta fue fallo', () => {
+    const st = [
+      { id: 'a', lastOutcome: 0, lastReasonCode: 1 },
+      { id: 'b', lastOutcome: 0, lastReasonCode: 2 },
+      { id: 'c', lastOutcome: 1, lastReasonCode: 2 },
+      { id: 'd', lastOutcome: 0, lastReasonCode: 2 },
+    ];
+    expect(countFailureReasons(st)).toEqual([0, 1, 2, 0, 0, 0, 0, 0]); expect(MOTIVOS_FALLO.length).toBe(8); expect(MOTIVOS_FALLO[5]).toBe('No lo sabía');
   });
 });
 
 describe('no lo sabía y suerte', () => {
-  it('motivosFallo cuenta «No lo sabía» (5) y suertes cuenta aciertos con marca 6', () => {
-    const st = { a: [1, 0, 0, 0, 0, 0, 0, 0, 0, 5], b: [1, 1, 0, 0, 0, 1, 0, 0, 0, 6], c: [1, 0, 0, 0, 0, 0, 0, 0, 0, 6], d: [1, 1, 0, -1, 0, 1, 0, 0, 0, 0] };
-    expect(motivosFallo(st)).toEqual([0, 0, 0, 0, 0, 1, 0, 0]); expect(suertes(st)).toBe(1);
+  it('countFailureReasons cuenta «No lo sabía» (5) y countLuckyCorrectAnswers cuenta aciertos con marca 6', () => {
+    const st = [
+      { id: 'a', lastOutcome: 0, lastReasonCode: 5 },
+      { id: 'b', lastOutcome: 1, lastReasonCode: 6 },
+      { id: 'c', lastOutcome: 0, lastReasonCode: 6 },
+      { id: 'd', lastOutcome: 1, lastReasonCode: 0 },
+    ];
+    expect(countFailureReasons(st)).toEqual([0, 0, 0, 0, 0, 1, 0, 0]); expect(countLuckyCorrectAnswers(st)).toBe(1);
   });
 });
 
@@ -381,15 +404,15 @@ describe('hiliteHtml', () => {
 
 describe('lectura atenta', () => {
   it('resalta negaciones en mayúsculas, absolutos y cifras', () => {
-    const h = claveHtml('Señale la INCORRECTA: el plazo es de 10 días y SOLO se aplica ÚNICAMENTE a no pocos');
+    const h = richHtml('Señale la INCORRECTA: el plazo es de 10 días y SOLO se aplica ÚNICAMENTE a no pocos', true);
     expect(h).toContain('<mark class="kw">INCORRECTA</mark>');
     expect(h).toContain('<mark class="kw">SOLO</mark>');
     expect(h).toContain('<mark class="kw">ÚNICAMENTE</mark>');
     expect(h).toContain('<mark class="kw">10 días</mark>');
     expect(h).not.toContain('>no<');
-    expect(claveHtml('El artículo 1.1 de la Constitución')).toContain('<mark class="kw">1.1</mark> de');
+    expect(richHtml('El artículo 1.1 de la Constitución', true)).toContain('<mark class="kw">1.1</mark> de');
   });
-  it('escapa HTML', () => { expect(claveHtml('<b>NO</b>')).toContain('&lt;b&gt;'); });
+  it('escapa HTML', () => { expect(richHtml('<b>NO</b>', true)).toContain('&lt;b&gt;'); });
   it('detecta si piden la negativa', () => {
     expect(pideNegativa('Señale la respuesta INCORRECTA')).toBe(true);
     expect(pideNegativa('¿Qué puerto usa SSH?')).toBe(false);
@@ -399,8 +422,12 @@ describe('lectura atenta', () => {
     expect(minLectura({ statement: 'x '.repeat(500), options: [] })).toBe(30);
   });
   it('velocidad cuenta fallos con motivo 7', () => {
-    const v = velocidad({ a: [1, 0, 0, 0, 0, 0, 0, 0, 0, 7], b: [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], c: [1, 1, 0, 0, 0, 1, 0, 0, 0, 7] });
-    expect(v).toMatchObject({ n: 1, tot: 2, p: 50, ids: ['a'] });
+    const v = summarizeReadingSpeedFailures([
+      { id: 'a', lastOutcome: 0, lastReasonCode: 7 },
+      { id: 'b', lastOutcome: 0, lastReasonCode: 1 },
+      { id: 'c', lastOutcome: 1, lastReasonCode: 7 },
+    ]);
+    expect(v).toMatchObject({ count: 1, taggedFailureCount: 2, percent: 50, questionIds: ['a'] });
   });
 });
 
@@ -414,9 +441,9 @@ describe('richHtml (código)', () => {
     const evil = richHtml('<script>alert(1)</script> y <img src=x onerror=alert(1)>');
     expect(evil).not.toMatch(/<script|<img/);
     expect(evil).toContain('&lt;script&gt;');
-    expect(codeSpans('La Constitución Española de 1978 (CE) regula la Corona.')).toEqual([]);
-    expect(codeSpans('Lenguaje C++ y Node.js son conocidos')).toEqual([]);
-    expect(codeSpans('Dada la relación R1={ad, ae, af, bd, cd} y la relación R2={ae, cd}, ¿cuál será el resultado de la operación R1- R2?')).toEqual([]);
+    expect(richHtml('La Constitución Española de 1978 (CE) regula la Corona.')).not.toContain('<code');
+    expect(richHtml('Lenguaje C++ y Node.js son conocidos')).not.toContain('<code');
+    expect(richHtml('Dada la relación R1={ad, ae, af, bd, cd} y la relación R2={ae, cd}, ¿cuál será el resultado de la operación R1- R2?')).not.toContain('<code');
   });
   it('combina palabras clave de lectura fuera del código', () => {
     const h = richHtml('Señale la INCORRECTA sobre SELECT.', true);

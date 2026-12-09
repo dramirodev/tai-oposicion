@@ -60,11 +60,6 @@ export const MAX_DAILY_TRAINING_ACTIVITIES = 12;
 
 export interface TrainingActivityReference { sessionId: string; activityId: string }
 
-export function trainingActivityReference(session: DailyTrainingSession): TrainingActivityReference | null {
-  const activity = session.activities[session.currentIndex];
-  return activity ? { sessionId: session.id, activityId: activity.id ?? `${session.id}:activity:${session.currentIndex + 1}` } : null;
-}
-
 export function toTrainingSessionHistoryEntry(session: DailyTrainingSession): TrainingSessionHistoryEntry | null {
   if (session.completedAt === null || session.currentIndex !== session.activities.length || !session.activities.length) return null;
   return {

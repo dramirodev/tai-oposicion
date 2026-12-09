@@ -37,7 +37,6 @@ export const approve = (accessRequest: AccessRequest) => call(metadata => metada
 export const reject = (id: string) => call(metadata => metadata.reject(id));
 export const revoke = (id: string) => call(metadata => metadata.revoke(id));
 export const pushTrainingSession = (session: import('../../core/domain/study-training-session.js').DailyTrainingSession) => call(metadata => metadata.pushTrainingSession(session));
-export const pushPaperRecallAssessments = () => call(metadata => metadata.pushPaperRecallAssessments());
 export const pushPaperTestAttempts = () => call(metadata => metadata.pushPaperTestAttempts());
 export const pushTrainingCalendar = (activities?: readonly import('../../core/domain/study-training-calendar.js').ScheduledStudyActivity[]) => call(metadata => metadata.pushTrainingCalendar(activities));
 export const pushWeeklyStudyAgenda = () => call(metadata => metadata.pushWeeklyStudyAgenda());

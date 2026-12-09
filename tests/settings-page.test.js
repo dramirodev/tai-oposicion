@@ -12,7 +12,7 @@ function createSettings() { return {
  accountId: () => account, getSnapshot: snapshot, subscribe: listener => { subscribers.add(listener); return () => subscribers.delete(listener); }, load: async () => {},
  setPreference: vi.fn(), setTrainingPreferences: vi.fn(value => { trainingState = value; subscribers.forEach(listener => listener()); }), createTrainingCalendarEvent: vi.fn(input => ({ ...input, id:'event-test', createdAt:1, updatedAt:1 })), setExam: vi.fn(), setDevMode: vi.fn(), revealDev: vi.fn(), requestAccess: vi.fn(async () => true), login: vi.fn(), logout: vi.fn(), retrySync: vi.fn(),
  checkUpdate: vi.fn(async () => null), applyUpdate: vi.fn(), downloadOffline: vi.fn(async () => ({ complete: true, missing: [], total: 0, completedAt: null })),
- exportAnki: vi.fn(async () => ''), exportBackup: vi.fn(async () => ''), previewBackup: vi.fn(() => ({ summary: '1 pregunta nueva', serialized: '{"stats":{"nuevo":[1,1,200]}}' })),
+ exportBackup: vi.fn(async () => ''), previewBackup: vi.fn(() => ({ summary: '1 pregunta nueva', serialized: '{"stats":{"nuevo":[1,1,200]}}' })),
  importBackup: vi.fn(async () => {}), resetAll: vi.fn(), findAiSessions: vi.fn(async () => []), buildAiExport: vi.fn(async () => ({})), deleteAiHistory: vi.fn(async () => ({ accountSyncPending: false })),
 }; }
 async function renderSettings(initialEntries) {

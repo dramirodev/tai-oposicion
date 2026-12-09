@@ -11,12 +11,10 @@ function Dialog({ dialog: data, top }: { dialog: DialogRequest; top: boolean }) 
     <div className="card menu"><div className="menuhead"><h2 id={`menu-title-${data.id}`} tabIndex={-1}>Menú</h2><button type="button" className="ghost inline-flex items-center justify-center" id="menux" aria-label="Cerrar menú" onClick={() => data.done(false)}><X size="1.25rem" strokeWidth={1.7} aria-hidden="true" /></button></div>
       <div className="menu-content">{data.groups?.map(([title, items], group) => <MenuSection key={title} title={title} items={items} offset={data.groups!.slice(0, group).reduce((itemAccumulator, [, rows]) => itemAccumulator + rows.length, 0)} current={data.current} select={select} />)}</div>
     </div></NativeDialog>;
-  const ask = data.kind === 'ask';
-  const titleId = ask ? 'askm' : data.title ? `noticet-${data.id}` : `noticem-${data.id}`;
-  return <NativeDialog dialogId={data.id} open={top} className="overlay" labelledBy={titleId} initialFocusSelector='[data-v="1"]' onCancel={() => data.done(false)} onBackdropClick={() => !ask && data.done(true)}>
-    <div className="card">{!ask && data.title && <h2 className="h3" id={`noticet-${data.id}`}>{data.title}</h2>}<p id={ask ? 'askm' : `noticem-${data.id}`}>{data.msg}</p><div className="row">
-      {ask && <button className="btn sec" data-v="0" onClick={() => data.done(false)}>Cancelar</button>}
-      <button className={`btn${ask ? data.danger ? ' danger' : ' ' : ''}`} data-v="1" onClick={() => data.done(true)}>{data.label}</button>
+  return <NativeDialog dialogId={data.id} open={top} className="overlay" labelledBy="askm" initialFocusSelector='[data-v="1"]' onCancel={() => data.done(false)}>
+    <div className="card"><p id="askm">{data.msg}</p><div className="row">
+      <button className="btn sec" data-v="0" onClick={() => data.done(false)}>Cancelar</button>
+      <button className={`btn${data.danger ? ' danger' : ''}`} data-v="1" onClick={() => data.done(true)}>{data.label}</button>
     </div></div></NativeDialog>;
 }
 function MenuSection({ title, items, offset, current, select }: { title: string; items: MenuGroup[1]; offset: number; current?: string; select: (firstValue: MenuAction) => void }) {

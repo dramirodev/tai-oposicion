@@ -74,16 +74,6 @@ const timings = new Set<SectionRecallTiming>(['assisted', 'immediate', 'delayed'
 const ratings = new Set<SectionRecallRating>(['not-recalled', 'partial', 'recalled']);
 const followUpStatuses = new Set<SectionFollowUpStatus>(['scheduled', 'completed', 'cancelled']);
 
-/** Stable per-follow-up close event ID so retries cannot append duplicate completion evidence. */
-export function sectionFollowUpCompletionEventId(followUpId: string): string {
-  let hash = 14695981039346656037n;
-  for (let index = 0; index < followUpId.length; index++) {
-    hash ^= BigInt(followUpId.charCodeAt(index));
-    hash = (hash * 1099511628211n) & 0xffffffffffffffffn;
-  }
-  return `section_done_${hash.toString(16).padStart(16, '0')}`;
-}
-
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 
 export function isAcademyMaterialReference(value: unknown): value is AcademyMaterialReference {
@@ -171,22 +161,6 @@ export function sectionFollowUps(events: readonly AcademySectionStudyEvent[]): r
       || (event.occurredAt === previous.occurredAt && event.id.localeCompare(previous.id) > 0)) latest.set(event.followUpId, event);
   }
   return [...latest.values()].sort((a, b) => a.dueDateKey.localeCompare(b.dueDateKey) || a.id.localeCompare(b.id));
-}
-
-export function canScheduleSectionFollowUp(events: readonly AcademySectionStudyEvent[], sourceSelfCheckEventId: string): boolean {
-  const source = events.find(event => event.id === sourceSelfCheckEventId && event.kind === 'self-check');
-  return !!source && !events.some(event => event.kind === 'follow-up' && event.followUpId === sourceSelfCheckEventId);
-}
-
-/** A follow-up is only evidenced by a delayed self-check explicitly linked to that scheduled ID. */
-export function hasLinkedDelayedFollowUpCheck(
-  events: readonly AcademySectionStudyEvent[],
-  followUp: AcademySectionStudyEvent & { kind: 'follow-up' },
-): boolean {
-  return followUp.status === 'scheduled' && events.some(event => event.kind === 'self-check' && event.followUpId === followUp.followUpId
-    && event.timing === 'delayed' && event.topicId === followUp.topicId && event.sectionId === followUp.sectionId
-    && event.materialPath === followUp.materialPath && event.sourceHash === followUp.sourceHash
-    && event.outlineFingerprint === followUp.outlineFingerprint && event.occurredAt > followUp.occurredAt);
 }
 
 function isStudyDateKey(value: unknown): value is string {

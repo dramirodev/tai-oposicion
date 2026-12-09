@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { attachTrainingAttemptSession, beginTrainingSessionBreak, completeTrainingSessionActivity, createDailyTrainingSession, endTrainingSessionBreak, localDayStart, localTrainingDateKey, pauseTrainingSessionActivity, startTrainingSessionActivity, toTrainingSessionHistoryEntry, trainingActivityReference } from '../../src/core/domain/study-training-session.ts';
+import { attachTrainingAttemptSession, beginTrainingSessionBreak, completeTrainingSessionActivity, createDailyTrainingSession, endTrainingSessionBreak, localDayStart, localTrainingDateKey, pauseTrainingSessionActivity, startTrainingSessionActivity, toTrainingSessionHistoryEntry } from '../../src/core/domain/study-training-session.ts';
 
+const refOf = s => ({ sessionId: s.id, activityId: s.activities[s.currentIndex].id });
 const plan = { weekday:2, minutes:30, restDay:false, activities:[
   { activity:'activeRecall', minutes:10, reason:'active-recall' },
   { activity:'topicTest', minutes:20, reason:'coverage' },
@@ -30,7 +31,7 @@ describe('sesión diaria guiada', () => {
     const now = new Date(2026, 10, 2, 12).getTime();
     const created = createDailyTrainingSession(plan, now);
     const started = startTrainingSessionActivity(created, now + 1);
-    const reference = trainingActivityReference(started);
+    const reference = refOf(started);
     expect(reference).toEqual({ sessionId:'training:2026-11-02', activityId:'training:2026-11-02:activity:1' });
     const linked = attachTrainingAttemptSession(started, 'attempt-session-1', now + 2, reference);
     expect(linked.activities[0].attemptSessionIds).toEqual(['attempt-session-1']);
@@ -72,7 +73,7 @@ describe('sesión diaria guiada', () => {
     const created = createDailyTrainingSession({ ...plan, activities: [plan.activities[0]] }, now);
     const started = startTrainingSessionActivity(created, now + 1_000);
     const paused = pauseTrainingSessionActivity(started, now + 16_000);
-    const reference = trainingActivityReference(paused);
+    const reference = refOf(paused);
     expect(reference).not.toBeNull();
     expect(completeTrainingSessionActivity(paused, 'activeRecall', now + 30_000)).toBe(paused);
     expect(completeTrainingSessionActivity(paused, 'activeRecall', now + 30_000, { ...reference, activityId: 'stale' })).toBe(paused);
@@ -87,7 +88,7 @@ describe('sesión diaria guiada', () => {
     const started = startTrainingSessionActivity(created, now + 1_000);
     const resting = beginTrainingSessionBreak(started, now + 16_000, 5);
     expect(resting).toMatchObject({ currentIndex: 0, currentStartedAt: null, breakStartedAt: now + 16_000, breakDurationMinutes: 5, elapsedSecondsByActivity: [15] });
-    expect(completeTrainingSessionActivity(resting, 'activeRecall', now + 20_000, trainingActivityReference(resting))).toBe(resting);
+    expect(completeTrainingSessionActivity(resting, 'activeRecall', now + 20_000, refOf(resting))).toBe(resting);
     expect(startTrainingSessionActivity(resting, now + 20_000)).toBe(resting);
     const resumed = startTrainingSessionActivity(endTrainingSessionBreak(resting, now + 5 * 60_000), now + 6 * 60_000);
     expect(resumed).toMatchObject({ currentIndex: 0, breakStartedAt: null, currentStartedAt: now + 6 * 60_000 });

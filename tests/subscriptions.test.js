@@ -1,11 +1,12 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-let store, engine;
+let store, engine, sessionStateStore;
 beforeEach(async () => {
   localStorage.clear(); vi.resetModules();
   vi.stubGlobal('fetch', async url => ({ ok: true, json: async () => JSON.parse(readFileSync('public/' + url, 'utf8')) }));
   store = await import('../src/adapters/local/local-progress-store.js'); engine = await import('../src/app/composition/study/study-engine-composition.js');
+  sessionStateStore = (await import('../src/app/session-state-store.js')).sessionStateStore;
   await (await import('../src/adapters/http/study-question-catalog.js')).getMetadata();
 });
 it('store avisa después de persistir y permite cancelar la suscripción', () => {
@@ -25,7 +26,7 @@ it('engine notifica creación, respuestas, reloj, navegación, revisión, pausa 
   const run = engine.createRun({ kind: 'test', feedback: false, items: qs });
   expect(seen.length).toBeGreaterThan(0);
   for (const change of [
-    () => engine.answerCurrentDeferred(1), () => engine.tickCurrentRun(1000),
+    () => engine.answerDeferred(engine.getCurrentRun(), 1), () => engine.tickCurrentRun(1000),
     () => engine.tickCurrentRun(3000), () => engine.setQuestionIndex(1),
     () => engine.toggleReviewQuestion(), () => engine.setQuestionIndex(0),
     () => engine.setRunPaused(true), () => engine.setRunPaused(false),
@@ -34,7 +35,7 @@ it('engine notifica creación, respuestas, reloj, navegación, revisión, pausa 
     const before = seen.length; change(); expect(seen.length).toBeGreaterThan(before);
   }
   expect(engine.getSnapshot().last.ses.n).toBe(2);
-  off(); const before = seen.length; engine.clearLastResult();
+  off(); const before = seen.length; sessionStateStore.setState({ last: null });
   expect(seen).toHaveLength(before);
 });
 it('el reloj de una prueba no cuenta el tiempo que pasa con el diálogo de pausa abierto', () => {
@@ -63,7 +64,7 @@ it('cada actualización conserva el snapshot anterior de la sesión', () => {
   engine.createRun({ kind: 'sim', feedback: false, items: qs });
   const previous = engine.getSnapshot(), previousRun = previous.run, previousAnswers = previousRun.ans;
 
-  engine.answerCurrentDeferred(qs[0].c);
+  engine.answerDeferred(engine.getCurrentRun(), qs[0].c);
 
   expect(previous.run).toBe(previousRun);
   expect(previousAnswers[0]).toBeUndefined();

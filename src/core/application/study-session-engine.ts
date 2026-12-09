@@ -6,9 +6,9 @@ import { officialExamSessionId, scoreOfficialExam } from '../domain/simulation-s
 import { calculateExamScore } from '../domain/scoring.js';
 import { calculateRubricScore } from '../domain/simulation-scoring.js';
 import { filterScoringQuestions } from '../domain/selection.js';
-import type { Confidence, Highlight, SelfAssessment } from '../domain/attempts/transitions.js';
+import type { Confidence, Highlight } from '../domain/attempts/transitions.js';
 import { questionContentRevision } from '../domain/attempts/highlights.js';
-import type { SessionKind, SessionResult } from '../domain/entities.js';
+import type { SessionResult } from '../domain/entities.js';
 import type { QuestionRecord } from '../domain/question-record.js';
 import type { EngineSnapshot, LastResult, Run, RunCfg } from './session-model.js';
 export type { EngineSnapshot, LastResult, Run, RunCfg } from './session-model.js';
@@ -69,8 +69,6 @@ function recordAttempt(run: Run, intent: AttemptIntent, index = run.idx): Promis
 export function getSnapshot(): EngineSnapshot { return sessionStateStore.getState(); }
 export const getCurrentRun = (): Readonly<Run> | null => getSnapshot().run;
 export const getLastResult = (): Readonly<LastResult> | null => getSnapshot().last;
-export const getRunKind = (): SessionKind | null => getSnapshot().run?.kind || null;
-export const getLastRunKind = (): SessionKind | null => getSnapshot().last?.ses.kind || null;
 export const hasActiveRun = (): boolean => getSnapshot().run !== null;
 let nextSessionKey = 1;
 function copyRun(run: Run): Run {
@@ -106,7 +104,6 @@ export function clearActiveRun(): void {
   }
   sessionStateStore.setState({ run: null });
 }
-export function clearLastResult(): void { if (getSnapshot().last) sessionStateStore.setState({ last: null }); }
 export function setQuestionIndex(index: number): boolean {
   const run = getSnapshot().run;
   if (!run || run.paused || !Number.isInteger(index) || index < 0 || index >= run.items.length) return false;
@@ -172,7 +169,6 @@ export function answerCurrentQuestion(answer: number, minimumReadingSeconds: num
   const run = getSnapshot().run;
   if (run) answerQuestion(run, run.items[run.idx], answer, minimumReadingSeconds);
 }
-export function answerCurrentDeferred(answer: number): void { const run = getSnapshot().run; if (run) answerDeferred(run as Run, answer); }
 export function finishCurrentRun(reason: 'complete' | 'interrupted' | 'timeout' = 'complete'): LastResult | null {
   const run = getSnapshot().run;
   return run ? finishRun(run as Run, reason) : null;
@@ -472,18 +468,6 @@ export function setCurrentConfidence(value: Exclude<Confidence, null>): boolean 
   updateActiveRun(nextRun => { nextRun.confidences ||= []; nextRun.confidences[nextRun.idx] = value; }, run.sessionKey);
   recordAttempt(run, { type: 'set-confidence', value });
   return true;
-}
-/** Records an optional learner self-assessment after practice feedback; it never changes score or answer outcome. */
-export function setCurrentSelfAssessment(value: SelfAssessment, retryEvent = false): Promise<boolean> {
-  const run = getSnapshot().run;
-  if (!run || run.paused || !run.feedback || !['could-explain', 'needs-help'].includes(value)) return Promise.resolve(false);
-  const state = run.studyStates?.[run.idx] || 'unseen';
-  const sameValue = run.selfAssessments?.[run.idx] === value;
-  if ((state !== 'answered' && state !== 'revealed') || sameValue && !retryEvent) return Promise.resolve(false);
-  const attemptId = run.attemptIds?.[run.idx];
-  if (!sameValue) updateActiveRun(nextRun => { nextRun.selfAssessments ||= nextRun.items.map(() => undefined); nextRun.selfAssessments[nextRun.idx] = value; }, run.sessionKey);
-  if (!attemptTracker || !run.attemptScope || !attemptId) return Promise.resolve(true);
-  return attemptTracker.record(run.attemptScope, attemptId, { type: 'self-assess', value });
 }
 export function toggleCurrentDiscardedOption(optionIndex: number): boolean {
   const run = getSnapshot().run;

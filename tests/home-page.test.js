@@ -58,7 +58,7 @@ it('keeps the home loading until its data and authentication status are resolved
   const rendered = renderApp(createElement(HomePage), { services });
   rendered.container.id = 'app';
   await screen.findByText('Cargando el inicio…');
-  await act(async () => finishOverview({ completedSessions:0, blocks:[], seen:0, total:100, answers:0, streak:0, daysToExam:null, due:0, cardsDue:0, quickCount:5, slowCount:0, failures:0, studiedTopics:0, topicCount:36, weakTopics:0, masteredTopics:0, trainingPlan:restPlan, trainingSession:null }));
+  await act(async () => finishOverview({ completedSessions:0, blocks:[], seen:0, total:100, answers:0, streak:0, daysToExam:null, due:0, quickCount:5, slowCount:0, failures:0, studiedTopics:0, topicCount:36, weakTopics:0, masteredTopics:0, trainingPlan:restPlan, trainingSession:null }));
   expect(screen.getByText('Cargando el inicio…')).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: 'Hola' })).not.toBeInTheDocument();
   authResolved = true;
@@ -69,7 +69,7 @@ it('keeps the home loading until its data and authentication status are resolved
 });
 
 it('concentra el plan diario en Planificación y evita duplicarlo en Inicio', async () => {
-  const overview = { completedSessions:0,blocks:[],seen:0,total:100,answers:0,streak:0,daysToExam:null,due:0,cardsDue:0,quickCount:5,slowCount:0,failures:0,studiedTopics:1,topicCount:36,weakTopics:0,masteredTopics:0,assessedTopics:0,trainingSession:null,trainingPlan:restPlan };
+  const overview = { completedSessions:0,blocks:[],seen:0,total:100,answers:0,streak:0,daysToExam:null,due:0,quickCount:5,slowCount:0,failures:0,studiedTopics:1,topicCount:36,weakTopics:0,masteredTopics:0,assessedTopics:0,trainingSession:null,trainingPlan:restPlan };
   renderApp(createElement(HomeView, { overview, access:{ full:true, level:'propietario', greeting:'Hola', state:'sincronizado', configured:true, signedIn:true, pendingRequests:0 }, run:null, pending:new Set(), onNavigate:vi.fn(), onStartReview:vi.fn(), onQuickSession:vi.fn(), onOpenMenu:vi.fn(), onLogin:vi.fn(), onRequestAccess:vi.fn() }));
   expect(screen.getByRole('heading', { name:'Tu estudio de hoy' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name:'Abrir Planificación de estudio' })).toHaveAttribute('href', '/planificacion');
@@ -79,7 +79,7 @@ it('concentra el plan diario en Planificación y evita duplicarlo en Inicio', as
 it('mantiene el acceso directo para continuar una sesión activa', async () => {
   const user = userEvent.setup();
   const navigate = vi.fn();
-  const overview = { completedSessions:0, blocks:[], seen:0, total:100, answers:1, streak:0, daysToExam:null, due:0, cardsDue:0, quickCount:5, slowCount:0, failures:0, studiedTopics:0, topicCount:36, weakTopics:0, masteredTopics:0, assessedTopics:0, trainingSession:null, trainingPlan:restPlan };
+  const overview = { completedSessions:0, blocks:[], seen:0, total:100, answers:1, streak:0, daysToExam:null, due:0, quickCount:5, slowCount:0, failures:0, studiedTopics:0, topicCount:36, weakTopics:0, masteredTopics:0, assessedTopics:0, trainingSession:null, trainingPlan:restPlan };
   renderApp(createElement(HomeView, {
     overview,
     access:{ full:true, level:'propietario', greeting:'Hola', state:'sincronizado', configured:true, signedIn:true, pendingRequests:0 },
@@ -98,7 +98,7 @@ it('invoca startReview sin argumentos al pulsar Repasar hoy desde Inicio', async
   const services = { home: {
     accountId: () => null, authResolved: () => true, subscribe: () => () => {}, getActiveStudy: () => null,
     getAccess: () => ({ full: true, level: 'propietario', greeting: 'Hola', state: 'sincronizado', configured: true, signedIn: true, pendingRequests: 0 }),
-    loadOverview: async () => ({ completedSessions:0, blocks:[], seen:2, total:100, answers:2, streak:0, daysToExam:null, due:2, cardsDue:0, quickCount:5, slowCount:0, failures:1, studiedTopics:1, topicCount:36, weakTopics:1, masteredTopics:0, assessedTopics:1, trainingPlan:restPlan, trainingSession:null }),
+    loadOverview: async () => ({ completedSessions:0, blocks:[], seen:2, total:100, answers:2, streak:0, daysToExam:null, due:2, quickCount:5, slowCount:0, failures:1, studiedTopics:1, topicCount:36, weakTopics:1, masteredTopics:0, assessedTopics:1, trainingPlan:restPlan, trainingSession:null }),
     quickSession: async () => {}, startReview, startTrainingSession: vi.fn(), startTrainingActivity: vi.fn(), completeTrainingActivity: vi.fn(),
   } };
   renderApp(createElement(HomePage), { services });

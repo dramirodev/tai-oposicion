@@ -4,7 +4,7 @@ import {act} from '@testing-library/react';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 vi.mock('../src/adapters/firebase/sync-facade.js',()=>({status:{user:null,state:'sin sesión',configured:false,authResolved:true},setAttemptRepository:()=>{},init:async()=>{},onStatus:()=>()=>{},login:async()=>{},logout:async()=>{},retry:()=>{}}));
-let store,engine,router,recovery,app;
+let store,engine,router,recovery,app,sessionStateStore;
 const waitText=async text=>vi.waitFor(()=>expect(document.querySelector('#app').textContent).toContain(text));
 const navigate=async (route,text)=>{await router.navigate('/'+route); if(route==='sim') await vi.waitFor(()=>expect(document.querySelector('[role="tablist"]')).not.toBeNull()); if(route==='quiz') await vi.waitFor(()=>expect(document.querySelector('.quiz-page')).not.toBeNull()); await waitText(text);};
 beforeAll(async()=>{
@@ -17,9 +17,9 @@ beforeAll(async()=>{
   app=await import('../src/app/start-app.js');
   await import('../src/features/home/HomePage.js');
  });
- router=(await import('../src/app/router/route-runtime.js')).router;store=await import('../src/adapters/local/local-progress-store.js');engine=await import('../src/app/composition/study/study-engine-composition.js');recovery=await import('../src/app/composition/study/pending-run-composition.js');await waitText('Sesión rápida');
+ router=(await import('../src/app/router/route-runtime.js')).router;store=await import('../src/adapters/local/local-progress-store.js');engine=await import('../src/app/composition/study/study-engine-composition.js');recovery=await import('../src/app/composition/study/pending-run-composition.js');sessionStateStore=(await import('../src/app/session-state-store.js')).sessionStateStore;await waitText('Sesión rápida');
 });
-beforeEach(async()=>{store.resetAll();engine.clearActiveRun();engine.clearLastResult();await navigate('home','Sesión rápida');});
+beforeEach(async()=>{store.resetAll();engine.clearActiveRun();sessionStateStore.setState({ last: null });await navigate('home','Sesión rápida');});
 afterAll(async()=>{await act(async()=>{app?.unmountApp();});vi.unstubAllGlobals();});
 it('comunica la selección al cambiar la cantidad del test',async()=>{
  await navigate('test','Test por tema');

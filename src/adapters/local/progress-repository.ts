@@ -120,17 +120,11 @@ export const localQuizProgressGateway: QuizProgressGateway = {
     return result.ok ? result.value : undefined;
   },
   getUiPreferences: () => store.getCfg().ui,
-  hasFailureCard: questionId => !!store.cardRec(`FC-Q-${questionId}`),
   subscribe: store.onChange,
   toggleFlag: store.toggleFlag,
   setFailureReason: store.setMotivo,
   markDoubt: store.doubt,
   markLucky: store.suerte,
-  toggleFailureCard(questionId) {
-    const cardId = `FC-Q-${questionId}`;
-    if (store.cardRec(cardId)) store.removeCard(cardId);
-    else store.addFallo(questionId);
-  },
   saveErrorReport: store.addReport,
 };
 
