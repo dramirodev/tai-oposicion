@@ -15,8 +15,3 @@ export async function getStudyActivity(input: {
     observedStudyTime: summarizeObservedStudyTime(archive),
   };
 }
-
-/** Kept for callers that only need question history. */
-export async function getQuestionEvolution(input: Parameters<typeof getStudyActivity>[0]) {
-  return (await getStudyActivity(input)).questionEvolution;
-}

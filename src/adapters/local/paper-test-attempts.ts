@@ -28,7 +28,3 @@ export function recordPaperTestAttemptSegment(accountId: string | null, segment:
   if (current.length >= MAX_PAPER_TEST_SEGMENTS) return false;
   return mergePaperTestAttemptSegmentRecords(accountId, [segment]);
 }
-
-export function isPaperTestAttemptSegmentList(value: unknown): value is readonly PaperTestAttemptSegment[] {
-  return Array.isArray(value) && value.length <= MAX_PAPER_TEST_SEGMENTS && value.every(isPaperTestAttemptSegment);
-}

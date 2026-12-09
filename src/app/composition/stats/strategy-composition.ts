@@ -35,8 +35,3 @@ export async function loadStudyActivity(weeks: number) {
     now: Date.now(),
   });
 }
-
-/** Compatibility entry point for callers interested only in question history. */
-export async function loadQuestionEvolution(weeks: number) {
-  return (await loadStudyActivity(weeks)).questionEvolution;
-}

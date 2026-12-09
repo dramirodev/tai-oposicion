@@ -135,7 +135,7 @@ test('la sesión diaria avanza dos actividades de test en viewport móvil', asyn
     await page.getByRole('button', { name:'Continuar con el siguiente paso' }).click();
   };
   await completeCurrentTest();
-  await expect.poll(() => page.evaluate((id) => JSON.parse(localStorage.getItem(`tai.training-session.v1.${encodeURIComponent('guest')}`) || 'null')?.currentIndex, planned.sessionId)).toBe(1);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem(`tai.training-session.v1.${encodeURIComponent('guest')}`) || 'null')?.currentIndex)).toBe(1);
   await expect(page).toHaveURL(/#\/quiz\?dailyTraining=topicTest/);
   await completeCurrentTest();
   await expect(page).toHaveURL(/#\/planificacion$/);

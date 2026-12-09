@@ -26,12 +26,8 @@ export interface FsrsCardState {
 }
 export interface CardReview { attempts: number; known: number; lastReviewedAt: number; intervalStep: number; dueAt: number; lastGrade?: number; fsrs?: FsrsCardState }
 export interface CardsSessionCheckpoint { ids: string[]; index: number; revealed: boolean; results: [number, number, number] }
-export interface Flashcard { id: string; front: string; back: string }
-export interface Trap { id: string; questionId: string; explanation?: string }
 export interface ErrorReport { questionId: string; reportedAt: number; topicId: string; reason: string; note: string; state: ReportState }
 export interface AccessRequest { uid: string; email: string; name?: string; requestedAt?: number }
-export interface ExamConfig { examDate?: string; durationMinutes?: number; questionCount?: number; [setting: string]: string|number|boolean|null|undefined }
-export interface Topic { id: string; name: string }
 export interface Preferences {
   exam?: string;
   training?: TrainingPreferences;

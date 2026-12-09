@@ -11,7 +11,6 @@ export interface ConceptCatalogue {
     distractors: readonly { canonicalOptionIndex: number; confusionId: string; description: string }[];
   }[];
 }
-export const pendingConceptCatalogue: ConceptCatalogue = { schemaVersion: 1, revision: 'pending-empty-2026-11-06', concepts: [], links: [] };
 
 /** An explicit permutation maps visual positions to canonical bank options. Unknown/malformed mappings produce no attribution. */
 export function canonicalOption(response: number | null, optionOrder: readonly number[]): number | null {

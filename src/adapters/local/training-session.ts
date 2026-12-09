@@ -185,8 +185,3 @@ export function mergeRemoteTrainingSession(accountId: string | null, timestamp: 
   });
   return true;
 }
-
-export function clearTrainingSession(accountId: string | null): void {
-  try { localStorage.removeItem(keyFor(accountId)); }
-  catch { /* Clearing a checkpoint must not block study navigation. */ }
-}

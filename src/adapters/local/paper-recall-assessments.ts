@@ -1,4 +1,4 @@
-import { MAX_PAPER_RECALL_ASSESSMENTS, createPaperRecallAssessment, isPaperRecallAssessment, mergePaperRecallAssessments, type PaperRecallAssessment, type PaperRecallRating } from '../../core/domain/paper-recall-assessment.js';
+import { createPaperRecallAssessment, mergePaperRecallAssessments, type PaperRecallAssessment, type PaperRecallRating } from '../../core/domain/paper-recall-assessment.js';
 import { localTrainingDateKey } from '../../core/domain/study-training-session.js';
 
 const keyFor = (accountId: string | null) => `tai.paper-recall.v1.${encodeURIComponent(accountId || 'guest')}`;
@@ -27,8 +27,4 @@ export function recordPaperRecallAssessment(accountId: string | null, topicId: s
   const assessment = createPaperRecallAssessment(topicId, rating, existing ? Math.max(timestamp, existing.ratedAt + 1) : timestamp);
   if (!assessment) return null;
   return mergePaperRecallAssessmentRecords(accountId, [assessment]) ? assessment : null;
-}
-
-export function isPaperRecallAssessmentList(value: unknown): value is readonly PaperRecallAssessment[] {
-  return Array.isArray(value) && value.length <= MAX_PAPER_RECALL_ASSESSMENTS && value.every(isPaperRecallAssessment);
 }
