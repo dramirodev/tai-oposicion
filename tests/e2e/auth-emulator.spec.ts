@@ -130,13 +130,16 @@ test('Firebase Auth Emulator aísla el estudio al cambiar de cuenta y de día en
   await expect(page.getByRole('button', { name:'Lo recordé', exact:true })).toHaveCount(0);
 
   await page.goto('/#/settings');
-  await page.getByRole('radio', { name:/Cuaderno vivo/ }).check();
+  await page.getByRole('button', { name:'Oscuro', exact:true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-color-scheme','dark');
+  await expect(page.locator('html')).toHaveAttribute('data-visual-theme','soft-brutalism');
   await page.getByRole('button', { name:'Cerrar sesión' }).click();
   await expect(page).toHaveURL(/#\/home$/);
   await page.goto('/#/settings');
   await expect(page.getByRole('button', { name:'Entrar con Google' })).toBeVisible();
   secondUid = await signIn('student@example.test');
   await expect(page.locator('html')).toHaveAttribute('data-visual-theme','soft-brutalism');
+  await expect(page.locator('html')).toHaveAttribute('data-color-scheme','light');
   await page.goto('/#/home');
   await expect(page.locator('dl').getByText('0 / 36')).toBeVisible();
   expect(await page.evaluate(key => localStorage.getItem(key!), ownerKey)).not.toBeNull();
@@ -149,7 +152,8 @@ test('Firebase Auth Emulator aísla el estudio al cambiar de cuenta y de día en
   await expect(page.getByRole('button', { name:'Entrar con Google' })).toBeVisible({ timeout:15_000 });
   const ownerAgainUid = await signIn('study-owner@example.test');
   expect(ownerAgainUid).toBe(firstUid);
-  await expect(page.locator('html')).toHaveAttribute('data-visual-theme','living-notebook');
+  await expect(page.locator('html')).toHaveAttribute('data-visual-theme','soft-brutalism');
+  await expect(page.locator('html')).toHaveAttribute('data-color-scheme','dark');
   await page.goto('/#/planificacion');
   const restoredPriority = page.locator('.planning-activity').filter({ hasText:'Preguntas del tema prioritario' });
   await expect(restoredPriority).toHaveCount(1);

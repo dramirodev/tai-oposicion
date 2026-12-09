@@ -16,7 +16,7 @@ export interface AccessRequest { uid: string; email: string; name?: string; requ
 export interface Preferences {
   exam?: string;
   training?: TrainingPreferences;
-  ui?: { visualTheme?: 'soft-brutalism' | 'living-notebook' | 'momentum' | 'tai-lab' | 'classic' | 'precision'; theme?: 'auto' | 'light' | 'dark'; size?: number; lectura?: number };
+  ui?: { visualTheme?: 'soft-brutalism'; theme?: 'auto' | 'light' | 'dark'; size?: number; lectura?: number };
   test?: { all?: boolean; sel?: string[]; n?: number; mode?: 'nuevas' | 'aleatorio' | 'falladas' | 'dudosas' | 'trampas'; o?: Origin[]; pt?: number; min?: number };
   sim?: { n?: number; min?: number; o?: Origin[]; parte2?: boolean; scope?: 'vistos' | 'todos' };
   evo?: { m?: 'acierto' | 'tiempo'; f?: string; w?: number; tabla?: boolean };

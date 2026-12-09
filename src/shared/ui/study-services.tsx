@@ -232,7 +232,7 @@ export interface SettingsServices {
   getSnapshot(): SettingsSnapshot;
   subscribe(listener: () => void): () => void;
   load(): Promise<void>;
-  setPreference(key: 'visualTheme' | 'theme' | 'size' | 'lectura', value: string | number): void;
+  setPreference(key: 'theme' | 'size' | 'lectura', value: string | number): void;
   setTrainingPreferences(value: TrainingPreferences): void;
   createTrainingCalendarEvent(input: Omit<TrainingCalendarEvent, 'id' | 'createdAt' | 'updatedAt'>): TrainingCalendarEvent | null;
   setExam(value: string): void;

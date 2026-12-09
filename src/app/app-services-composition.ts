@@ -254,10 +254,10 @@ const settingsServices = {
     await refreshSettingsProgressQuestionCount();
     notifySettings();
   },
-  setPreference(key: 'visualTheme' | 'theme' | 'size' | 'lectura', value: string | number) {
+  setPreference(key: 'theme' | 'size' | 'lectura', value: string | number) {
     localStudyProgressGateway.updatePreferences(current => {
       const ui = normalizeUiPreferences(current.ui);
-      return { ...current, ui: { ...ui, [key]: key === 'theme' || key === 'visualTheme' ? value : Number(value) } };
+      return { ...current, ui: { ...ui, [key]: key === 'theme' ? value : Number(value) } };
     });
   },
   setTrainingPreferences(value: TrainingPreferences) {

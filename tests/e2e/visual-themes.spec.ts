@@ -84,10 +84,11 @@ for (const theme of VISUAL_THEMES) for (const color of ['light','dark']) for (co
   });
 }
 
-test('selector: cinco elecciones inmediatas conservan sesión y datos tras navegar y recargar', async ({ page }) => {
+test('ajustes sin selector de tema conserva neobrutalismo suave y modos de color sin perder sesión ni datos', async ({ page }) => {
   test.setTimeout(120_000);
-  await prepare(page);
+  await prepare(page, 'living-notebook');
   await page.goto('/#/home');
+  await expect(page.locator('html')).toHaveAttribute('data-visual-theme','soft-brutalism');
   await page.locator('#quick').click();
   await page.locator('.opt').first().click();
   await page.goto('/#/settings');
@@ -98,32 +99,24 @@ test('selector: cinco elecciones inmediatas conservan sesión y datos tras naveg
       run:run ? { ids:run.ids, ans:run.ids.map((_id: string, index: number) => run.ans?.[index] ?? null), studyStates:run.studyStates, attemptSessionId:run.attemptSessionId } : null };
   });
   const before = await progress();
-  await page.getByRole('radio', { name:/Neobrutalismo suave/ }).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('radio', { name:/Cuaderno vivo/ })).toBeChecked();
-  for (const theme of VISUAL_THEMES) {
-    await page.getByRole('radio', { name:new RegExp(theme.name) }).check();
-    await expect(page.locator('html')).toHaveAttribute('data-visual-theme',theme.id);
-    await page.getByRole('button', { name:'Sistema', exact:true }).click();
-    await page.emulateMedia({ colorScheme:'dark' });
-    await expect(page.locator('html')).toHaveAttribute('data-color-scheme','dark');
-    await expect(page.locator('html')).toHaveAttribute('data-visual-theme',theme.id);
-    await page.emulateMedia({ colorScheme:'light' });
-    await expect(page.locator('html')).toHaveAttribute('data-color-scheme','light');
-    await page.getByRole('button', { name:'Claro', exact:true }).click();
-    await expect(page.getByRole('radio', { name:new RegExp(theme.name) })).toBeChecked();
-    await page.reload();
-    await ready(page);
-    await expect(page.locator('#askm')).toContainText('¿Continuar donde lo dejaste?');
-    await page.locator('.overlay [data-v="1"]').click();
-    await expect(page.locator('.opt').first()).toBeVisible();
-    await page.goto('/#/settings');
-    await ready(page);
-    await expect(page.getByRole('radio', { name:new RegExp(theme.name) })).toBeChecked();
-    for (const width of [320,390,768,1440]) { await page.setViewportSize({ width,height:900 }); await fits(page); }
-  }
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-visual-theme','soft-brutalism');
+  await page.getByRole('button', { name:'Sistema', exact:true }).click();
+  await page.emulateMedia({ colorScheme:'dark' });
+  await expect(page.locator('html')).toHaveAttribute('data-color-scheme','dark');
+  await expect(page.locator('html')).toHaveAttribute('data-visual-theme','soft-brutalism');
+  await page.emulateMedia({ colorScheme:'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-color-scheme','light');
+  await page.getByRole('button', { name:'Claro', exact:true }).click();
+  await page.reload();
+  await ready(page);
+  await expect(page.locator('#askm')).toContainText('¿Continuar donde lo dejaste?');
+  await page.locator('.overlay [data-v="1"]').click();
+  await expect(page.locator('.opt').first()).toBeVisible();
+  await page.goto('/#/settings');
+  await ready(page);
   await page.getByRole('button', { name:'Oscuro', exact:true }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-visual-theme','classic');
+  await expect(page.locator('html')).toHaveAttribute('data-visual-theme','soft-brutalism');
   await expect(page.locator('html')).toHaveAttribute('data-color-scheme','dark');
   for (const width of [320,390,768,1440]) { await page.setViewportSize({ width,height:900 }); await fits(page); }
   const after = await progress();
@@ -194,18 +187,14 @@ for (const theme of VISUAL_THEMES) for (const color of ['light','dark']) {
 }
 
 
-test('galería comparable de los cinco temas con los mismos datos', async ({ page }) => {
+test('vista previa por defecto con neobrutalismo suave', async ({ page }) => {
   test.setTimeout(60_000);
   await prepare(page);
   await page.setViewportSize({ width:390,height:900 });
-  await page.goto('/#/settings');
-  for (const theme of VISUAL_THEMES) {
-    await page.getByRole('radio', { name:new RegExp(theme.name) }).check();
-    await page.goto('/#/home');
-    await ready(page);
-    await page.screenshot({ path:`${evidence}/preview-${theme.id}.png` });
-    await page.goto('/#/settings');
-  }
+  await page.goto('/#/home');
+  await ready(page);
+  await expect(page.locator('html')).toHaveAttribute('data-visual-theme', VISUAL_THEMES[0].id);
+  await page.screenshot({ path:`${evidence}/preview-${VISUAL_THEMES[0].id}.png` });
 });
 
 for (const theme of VISUAL_THEMES) for (const color of ['light','dark']) {
