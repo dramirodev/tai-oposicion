@@ -15,9 +15,9 @@ function createSettings() { return {
  exportAnki: vi.fn(async () => ''), exportBackup: vi.fn(async () => ''), previewBackup: vi.fn(() => ({ summary: '1 pregunta nueva', serialized: '{"stats":{"nuevo":[1,1,200]}}' })),
  importBackup: vi.fn(async () => {}), resetAll: vi.fn(), findAiSessions: vi.fn(async () => []), buildAiExport: vi.fn(async () => ({})), deleteAiHistory: vi.fn(async () => ({ accountSyncPending: false })),
 }; }
-async function renderSettings() {
+async function renderSettings(initialEntries) {
  const { SettingsPage } = await import('../src/features/settings/SettingsPage.js');
- view = renderApp(createElement(SettingsPage), { services: { settings } });
+ view = renderApp(createElement(SettingsPage), { services: { settings }, initialEntries });
  await screen.findByRole('heading', { name: 'Ajustes' });
 }
 beforeEach(() => { account = 'cuenta-a'; fullAccess = false; trainingState = DEFAULT_TRAINING_PREFERENCES; subscribers.clear(); settings = createSettings(); });
@@ -166,8 +166,33 @@ it('no aplica una copia si la cuenta cambia durante la confirmación', async () 
  Object.defineProperty(input, 'files', { configurable: true, value: [{ size: 2, text: async () => '{}' }] });
  fireEvent.change(input);
  await vi.waitFor(() => expect(confirm).toBeTypeOf('function'));
- account = 'cuenta-b';
- confirm(true);
- await screen.findByRole('heading', { name: 'Ajustes' });
- expect(settings.importBackup).not.toHaveBeenCalled();
+  account = 'cuenta-b';
+  confirm(true);
+  await screen.findByRole('heading', { name: 'Ajustes' });
+  expect(settings.importBackup).not.toHaveBeenCalled();
+});
+it('desplaza la sección objetivo cuando Ajustes se abre con ancla #exam-date', async () => {
+ const originalScrollIntoView = Element.prototype.scrollIntoView;
+ const scrolled = [];
+ Element.prototype.scrollIntoView = function (options) { scrolled.push({ element: this, options }); };
+ try {
+  await renderSettings(['/settings#exam-date']);
+  const examSection = document.getElementById('exam-date')?.closest('section');
+  await waitFor(() => expect(scrolled).toContainEqual({ element: examSection, options: { block: 'start' } }));
+ } finally {
+  Element.prototype.scrollIntoView = originalScrollIntoView;
+ }
+});
+it('desplaza la sección #training-schedule cuando Ajustes se abre con ese ancla y acceso completo', async () => {
+ fullAccess = true;
+ const originalScrollIntoView = Element.prototype.scrollIntoView;
+ const scrolled = [];
+ Element.prototype.scrollIntoView = function (options) { scrolled.push({ element: this, options }); };
+ try {
+  await renderSettings(['/settings#training-schedule']);
+  const scheduleSection = document.getElementById('training-schedule');
+  await waitFor(() => expect(scrolled).toContainEqual({ element: scheduleSection, options: { block: 'start' } }));
+ } finally {
+  Element.prototype.scrollIntoView = originalScrollIntoView;
+ }
 });

@@ -144,7 +144,7 @@ export function createStudyQuestionSelection(
     await verifyPendingEditorialStats();
     const timestamp = catalog.now();
     const seenTopics = new Set(progress.getSeenTopics());
-    const allowedTopics = topicIds
+    const allowedTopics = Array.isArray(topicIds)
       ? new Set(topicIds.filter(topicId => seenTopics.has(topicId)))
       : null;
     const candidates: { id: string; topicId: string; dueAt: number }[] = [];

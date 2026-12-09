@@ -38,7 +38,7 @@ function FullAccessReview({ overview, pending, navigate, onStartReview }: {
   overview: HomeOverview; pending: ReadonlySet<string>; navigate(route: string): void; onStartReview(): void;
 }) {
   return <section className="home-review min-w-0" aria-labelledby="home-review-title"><h2 className="section-title" id="home-review-title">Retoma y afianza</h2>
-    <div className="study-priorities mb-4 grid grid-cols-1 gap-0 border-y border-line"><Row priority id="rev" icon="redo" title="Repasar hoy" subtitle={overview.due ? `${overview.due} ${overview.due === 1 ? 'pregunta pendiente' : 'preguntas pendientes'}` : 'No hay preguntas pendientes hoy'} disabled={!overview.due || pending.has('rev')} onClick={onStartReview} /><Row priority id="falladas" icon="redo" title="Preguntas falladas" subtitle={overview.failures ? `${overview.failures} ${overview.failures === 1 ? 'pregunta por afianzar' : 'preguntas por afianzar'} · tres aciertos seguidos` : 'No hay preguntas falladas'} disabled={!overview.failures} onClick={() => navigate('falladas')} /></div>
+    <div className="study-priorities mb-4 grid grid-cols-1 gap-0 border-y border-line"><Row priority id="rev" icon="redo" title="Repasar hoy" subtitle={overview.due ? `${overview.due} ${overview.due === 1 ? 'pregunta pendiente' : 'preguntas pendientes'}` : 'No hay preguntas pendientes hoy'} disabled={!overview.due || pending.has('rev')} onClick={() => onStartReview()} /><Row priority id="falladas" icon="redo" title="Preguntas falladas" subtitle={overview.failures ? `${overview.failures} ${overview.failures === 1 ? 'pregunta por afianzar' : 'preguntas por afianzar'} · tres aciertos seguidos` : 'No hay preguntas falladas'} disabled={!overview.failures} onClick={() => navigate('falladas')} /></div>
     <details className="training-group mb-4 border-0 border-b border-line rounded-none bg-transparent p-0"><summary className="min-h-12 cursor-pointer px-0 py-4 text-[length:var(--fs-m)] font-semibold">Entrenamientos</summary><div className="tiles mt-0 mb-4 grid grid-cols-2 min-[600px]:grid-cols-3 gap-3"><Tile id="trampas" icon="det" title="Detective" subtitle="de trampas" onClick={() => navigate('trampas')} /><Tile id="lectura" icon="lec" title="Lectura" subtitle={overview.slowCount ? `${overview.slowCount} por velocidad` : 'atenta'} onClick={() => navigate('lectura')} /><Tile id="relam" icon="rel" title="Relámpago" subtitle="una pregunta" onClick={() => navigate('relampago')} /></div></details>
     <div className="lgroup seg2 overflow-visible rounded-none border-0 bg-transparent"><Row id="mapa" icon="map" title="Mapa de dominio" subtitle={overview.assessedTopics ? `${overview.weakTopics} por reforzar · ${overview.masteredTopics} dominados` : 'Aparecerá cuando empieces a contestar'} onClick={() => navigate('stats')} /><Row id="temario" icon="list" title="Temas estudiados" subtitle={overview.studiedTopics ? `${overview.studiedTopics} de ${overview.topicCount}` : 'Marca lo que ya has estudiado'} onClick={() => navigate('temario')} /></div>
   </section>;
@@ -78,7 +78,7 @@ export interface HomeViewProps {
   pending: ReadonlySet<string>;
   onNavigate(route: string): void;
   onQuickSession(): void;
-  onStartReview(topicIds?: readonly string[]): void;
+  onStartReview(): void;
   onOpenMenu(): void;
   onLogin(): void;
   onRequestAccess(): void;

@@ -798,3 +798,37 @@ El primer intento de deploy42237352967 del merge PR116/f6aa79f falló en `tests/
 - **Cierre MET-004/MET-005:** La repetición conjunta conserva todas las aserciones:16/16 correctas en Chromium/WebKit, incluidos320/768/1440, filtros, práctica/recarga, tamaño3 y espaciado ampliado. El documento queda en393px y el gráfico mantiene su desplazamiento local, barras y legibilidad. `npm run check`:1177 correctas/31 omitidas. La prueba original se conserva como reproducción roja; no se aumentaron plazos ni se ocultó contenido. Batería completa de CSS/Progreso en ejecución antes de publicar.
 
 - **Verificación ampliada MET-004/MET-005:**96/96 pruebas de CSS, gráficos, métricas y práctica pasan en Chromium/WebKit; log `/tmp/tai-progress-regression-complete.log`. Se conservan contraste/tema, teclado, reflujo, service worker sin red, pausa/recarga y retorno al estudio. No se atribuye a esta corrida validación de datos reales ni de dispositivo físico.
+
+
+### NAV-001 — «Repasar hoy» en Inicio (#/home) falla al existir preguntas vencidas
+
+- **Categoría / funcionalidad:** Navegación e inicio de repaso / Inicio (`#/home`).
+- **Severidad / prioridad:** P0 (crítica).
+- **Estado:** CORREGIDO Y VERIFICADO.
+- **Descripción y evidencia:** Con 1 pregunta vencida (`TAI2024B-P1-01` en emulador local `demo-tai-auth`), el botón `#rev` («Repasar hoy · 1 pregunta pendiente») se habilitaba, pero al pulsarlo permanecía en `#/home` y mostraba el toast `«No se pudo completar la acción. Inténtalo de nuevo.»`, mientras que «Repaso de fallos» desde `#menu` y «Repasar hoy · 1» desde `#/stats` sí abrían `#/quiz`.
+- **Causa identificada:** `HomeView.tsx` pasaba `onClick={onStartReview}` directamente al botón de `Row`, por lo que React enviaba el `SyntheticBaseEvent` del clic como argumento `topicIds` a `HomePage.tsx` (`services.startReview(topicIds)`) y a `repasoItems(topicIds)` en `study-question-selection.ts`, lanzando `TypeError: topicIds.filter is not a function`.
+- **Solución:** Invocar `() => onStartReview()` en `HomeView.tsx`, simplificar `HomeViewProps.onStartReview(): void` y la llamada sin argumentos en `HomePage.tsx`, y añadir guarda `Array.isArray(topicIds)` en `repasoItems` (`study-question-selection.ts`).
+- **Archivos afectados:** `src/features/home/HomeView.tsx`, `src/features/home/HomePage.tsx`, `src/core/application/study-question-selection.ts`, `tests/home-page.test.js`, `tests/domain/study-question-selection.test.js`.
+- **Pruebas / resultado:** Regresiones unitarias añadidas en `tests/home-page.test.js` y `tests/domain/study-question-selection.test.js`; `npm run check` (213 archivos / 1.185 pruebas aprobadas, arquitectura, ESLint, reglas de crecimiento y TypeScript) y `npm run build` pasan. Verificación en vivo en Chromium integrado contra `demo-tai-auth`: `#rev` abre `#/quiz` («Repaso de fallos · más vencidas primero, temas mezclados») sin toast ni errores de consola.
+
+### NAV-002 — Enlaces con ancla a Ajustes (#/settings#exam-date y #/settings#training-schedule) no desplazaban a la sección
+
+- **Categoría / funcionalidad:** Navegación con anclas / Planificación ↔ Ajustes (`#/settings`).
+- **Severidad / prioridad:** P2 (media).
+- **Estado:** CORREGIDO Y VERIFICADO.
+- **Descripción y evidencia:** Al pulsar «Ajustar fecha y horario» desde `#/planificacion`, la ruta cambiaba a `#/settings#exam-date`, pero Ajustes permanecía arriba del todo (`h1` en `y = 44 px`) con `#exam-date` fuera del viewport (`y = 1479.69 px` a 712 px de alto). Lo mismo ocurría con `#/settings#training-schedule`.
+- **Causa identificada:** Con `createHashRouter` el navegador no desplaza al segundo `#` y `SettingsPage.tsx` carecía de efecto de desplazamiento sobre `useLocation().hash`.
+- **Solución:** Leer `hash` desde `useLocation()` en `SettingsPage.tsx` y desplazar la `<section>` objetivo (`element?.closest('section') ?? element`) con `scrollIntoView({ block: 'start' })` en `requestAnimationFrame`, conservando el foco de teclado en `<h1>Ajustes</h1>` y la estructura directa del fragmento JSX para no romper el grid CSS `[data-screen=settings]>div>.card`.
+- **Archivos afectados:** `src/features/settings/SettingsPage.tsx`, `tests/settings-page.test.js`.
+- **Pruebas / resultado:** Dos regresiones unitarias en `tests/settings-page.test.js` (`/settings#exam-date` y `/settings#training-schedule`), `npm run check` y `npm run build` aprobados. Verificación en vivo en navegador integrado: «Ajustar fecha y horario» sitúa «Objetivo de estudio» (`y = 105 px`) y `#exam-date` (`y = 139 px`) dentro del viewport; `#/settings#training-schedule` sitúa `#training-schedule` en `y = 96 px`.
+
+### NAV-003 — Botón «Volver al entrenamiento» en Falladas (#/falladas?trainingTopics=...) enlazaba a #/home en lugar de #/planificacion
+
+- **Categoría / funcionalidad:** Navegación de entrenamiento diario / Falladas (`#/falladas`).
+- **Severidad / prioridad:** P2–P3 (baja/media).
+- **Estado:** CORREGIDO Y VERIFICADO.
+- **Descripción y evidencia:** Al abrir `#/falladas?trainingTopics=T1.02` con falladas existentes en `T1.01` pero ninguna en `T1.02`, «Volver al entrenamiento» tenía `href="#/home"` y devolvía a Inicio en vez de al plan diario en `#/planificacion` (a diferencia de `TestPage` y `CardsPage`).
+- **Causa identificada:** `FailuresPage.tsx` conservaba `to="/home"` en el enlace de estado vacío filtrado por temas vistos de entrenamiento diario.
+- **Solución:** Cambiar el destino a `to="/planificacion"` en `src/features/failures/FailuresPage.tsx`.
+- **Archivos afectados:** `src/features/failures/FailuresPage.tsx`, `tests/failures-page.test.js`.
+- **Pruebas / resultado:** Regresión unitaria en `tests/failures-page.test.js`, `npm run check` y `npm run build` aprobados. Verificación en vivo en `#/falladas?trainingTopics=T1.02`: «Volver al entrenamiento» muestra `href="#/planificacion"` y navega a `Planificación de estudio` (`#/planificacion`).

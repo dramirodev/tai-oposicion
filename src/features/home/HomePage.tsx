@@ -40,7 +40,7 @@ export function HomePage() {
     pending={pending}
     onNavigate={navigateHomeRoute}
     onQuickSession={() => void runAction('quick', services.quickSession)}
-    onStartReview={topicIds => void runAction('rev', () => services.startReview(topicIds))}
+    onStartReview={() => void runAction('rev', () => services.startReview())}
     onOpenMenu={services.openMenu}
     onLogin={() => void runAction('login', services.login)}
     onRequestAccess={() => void runAction('request', async () => {

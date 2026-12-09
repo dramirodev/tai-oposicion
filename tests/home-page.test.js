@@ -91,3 +91,20 @@ it('mantiene el acceso directo para continuar una sesión activa', async () => {
   await user.click(screen.getByRole('button', { name:/Continuar sesión/ }));
   expect(navigate).toHaveBeenCalledWith('quiz');
 });
+
+it('invoca startReview sin argumentos al pulsar Repasar hoy desde Inicio', async () => {
+  const user = userEvent.setup();
+  const startReview = vi.fn(async () => {});
+  const services = { home: {
+    accountId: () => null, authResolved: () => true, subscribe: () => () => {}, getActiveStudy: () => null,
+    getAccess: () => ({ full: true, level: 'propietario', greeting: 'Hola', state: 'sincronizado', configured: true, signedIn: true, pendingRequests: 0 }),
+    loadOverview: async () => ({ completedSessions:0, blocks:[], seen:2, total:100, answers:2, streak:0, daysToExam:null, due:2, cardsDue:0, quickCount:5, slowCount:0, failures:1, studiedTopics:1, topicCount:36, weakTopics:1, masteredTopics:0, assessedTopics:1, trainingPlan:restPlan, trainingSession:null }),
+    quickSession: async () => {}, startReview, startTrainingSession: vi.fn(), startTrainingActivity: vi.fn(), completeTrainingActivity: vi.fn(),
+  } };
+  renderApp(createElement(HomePage), { services });
+  const reviewButton = await screen.findByRole('button', { name: /Repasar hoy/ });
+  expect(reviewButton).toBeEnabled();
+  await user.click(reviewButton);
+  expect(startReview).toHaveBeenCalledTimes(1);
+  expect(startReview.mock.calls[0]).toEqual([]);
+});

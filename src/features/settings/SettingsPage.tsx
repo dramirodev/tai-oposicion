@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { localDayStart } from '../../core/domain/study-training-session.js';
 import type { TrainingCalendarEventKind, TrainingDayFocus } from '../../core/domain/entities.js';
 import { MAX_TRAINING_CALENDAR_EVENTS, normalizeTrainingCalendarEvents } from '../../core/domain/study-training-events.js';
@@ -22,6 +22,20 @@ export function SettingsPage() {
   const settings = useStudyService('settings');
   const snapshot = useSettingsSnapshot(settings);
   const navigate = useNavigate();
+  const { hash } = useLocation();
+  const targetId = (() => {
+    if (!hash.startsWith('#')) return '';
+    try { return decodeURIComponent(hash.slice(1)); } catch { return hash.slice(1); }
+  })();
+  useEffect(() => {
+    if (!targetId) return;
+    const frame = requestAnimationFrame(() => {
+      const element = document.getElementById(targetId);
+      const scrollTarget = element?.closest('section') ?? element;
+      scrollTarget?.scrollIntoView?.({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [targetId, snapshot.full]);
   return <>
     <h1>Ajustes</h1>
     <AccountSection settings={settings} snapshot={snapshot} />

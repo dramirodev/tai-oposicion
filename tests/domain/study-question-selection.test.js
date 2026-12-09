@@ -211,3 +211,37 @@ it('intercala orígenes en simulacros sin perder prioridad de preguntas nuevas',
   expect(chosen.filter(q => q.o === 'O')).toHaveLength(4);
   expect(chosen.map(q => q.i)).not.toContain('o4');
 });
+
+it('ignora argumentos no válidos en repasoItems sin lanzar TypeError y mantiene filtrado por arrays', async () => {
+  const now = 20 * 86_400_000;
+  const stats = {
+    q1: { intervalStep: 0, dueAt: now - 2 },
+    q2: { intervalStep: 0, dueAt: now - 1 },
+  };
+  const questions = [{ i: 'q1', o: 'O', np: 0, v: 0 }, { i: 'q2', o: 'O', np: 0, v: 0 }];
+  const selection = createStudyQuestionSelection(
+    {
+      getPreferences: () => ({}),
+      getAllQuestionStats: () => stats,
+      getQuestionStats: id => stats[id],
+      getSeenTopics: () => ['T1.01'],
+      accountId: () => null,
+      onAccountChange: () => () => {},
+      recordAnswer: () => {},
+      addSession: () => {},
+    },
+    {
+      getTopicQuestions: async () => questions,
+      getTopicForQuestion: id => id === 'q1' ? 'T1.01' : 'T2.01',
+      getIndex: async () => ({ n: 2, nsup: 0, temas: [] }),
+      getMetadata: async () => ({ _by: {} }),
+      getMetadataSnapshot: () => ({ _by: {} }),
+      getQuestions: async ids => questions.filter(item => ids.includes(item.i)),
+      now: () => now,
+    },
+  );
+
+  await expect(selection.repasoItems({ type: 'click' })).resolves.toMatchObject({ items: [{ i: 'q1' }, { i: 'q2' }] });
+  await expect(selection.repasoItems([])).resolves.toMatchObject({ items: [] });
+  await expect(selection.repasoItems(['T1.01'])).resolves.toMatchObject({ items: [{ i: 'q1' }] });
+});

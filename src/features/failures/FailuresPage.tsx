@@ -65,7 +65,7 @@ export function FailuresPage() {
   if (!loaded) return <PageLoading variant="legacy" />;
   if (loadError) return <><h1>Falladas <HelpIconLink topic="repaso" label="Ayuda sobre preguntas falladas y repaso" /></h1><PageMessage role="alert"><p>No se pudieron cargar las preguntas. Comprueba la conexión e inténtalo de nuevo.</p><button className="btn" onClick={() => { setLoaded(false); setLoadError(false); setReload(value => value + 1); }}>Reintentar</button></PageMessage></>;
   if (!questions.length) return <><h1>Falladas <HelpIconLink topic="repaso" label="Ayuda sobre preguntas falladas y repaso" /></h1><PageMessage><p className="sub">Aún no tienes preguntas falladas. Cuando falles alguna aparecerá aquí para que la busques y releas el tema.</p></PageMessage></>;
-  if (trainingTopicIds && !scopedQuestions.length) return <><h1>Falladas <HelpIconLink topic="repaso" label="Ayuda sobre preguntas falladas y repaso" /></h1><div className="note">El entrenamiento de hoy solo considera los temas que has marcado como vistos. No hay preguntas falladas de esos temas.</div><Link className="btn sec" to="/home">Volver al entrenamiento</Link></>;
+  if (trainingTopicIds && !scopedQuestions.length) return <><h1>Falladas <HelpIconLink topic="repaso" label="Ayuda sobre preguntas falladas y repaso" /></h1><div className="note">El entrenamiento de hoy solo considera los temas que has marcado como vistos. No hay preguntas falladas de esos temas.</div><Link className="btn sec" to="/planificacion">Volver al entrenamiento</Link></>;
 
   return <>
     <h1>Falladas <HelpIconLink topic="repaso" label="Ayuda sobre preguntas falladas y repaso" /></h1>
