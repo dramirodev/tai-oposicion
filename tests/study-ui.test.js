@@ -34,3 +34,26 @@ it('abre referencias técnicas que ya fueron cotejadas en la auditoría anterior
  expect(sourceHtml({i:'GEN-T3.08-418.v1'},{'GEN-T3.08-418.v1':{url:'https://html.spec.whatwg.org/',title:'Referencia técnica',verified:true}})).toContain('html.spec.whatwg.org');
  expect(sourceHtml({i:'GEN-T3.08-418.v1'},{'GEN-T3.08-418.v1':{url:'https://html.spec.whatwg.org/',title:'Referencia técnica',verified:true}})).toContain('Referencia técnica');
 });
+it('centra el icono de salir y pausar en QuizSessionHeader y mantiene circular el icono de ayuda',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const React=await import('react');
+ const {renderApp}=await import('./helpers/render-app.js');
+ const {QuizSessionHeader}=await import('../src/features/quiz/QuizSessionHeader.js');
+ const view=renderApp(React.createElement(QuizSessionHeader,{
+  snapshot:{title:'Repaso de fallos',index:0,count:5,timed:true,timeLimitSeconds:600,remainingSeconds:600,fixedDeadline:false},
+  pace:0,headingRef:{current:null},onExit:()=>{},onPause:()=>{},
+ }));
+ try{
+  const exitButton=view.container.querySelector('#exit');
+  const pauseButton=view.container.querySelector('#pause');
+  expect(exitButton).toHaveClass('inline-flex','items-center','justify-center');
+  expect(pauseButton).toHaveClass('inline-flex','items-center','justify-center');
+  expect(view.container.querySelector('.study-run-title .help-icon-link')).toBeInTheDocument();
+ }finally{
+  view.unmount();
+ }
+ const css=readFileSync('src/shared/styles/index.css','utf8');
+ expect(css).toContain('& > a:not(.help-icon-link)');
+ expect(css).toContain('& a:not(.help-icon-link)');
+ expect(css).toMatch(/@utility help-icon-link\s*\{[\s\S]*?aspect-ratio:\s*1;/);
+});

@@ -8,5 +8,5 @@ interface StudyExitButtonProps {
 
 /** Accessible exit control used by study session headers. */
 export function StudyExitButton({ onExit, className = 'ghost', id }: StudyExitButtonProps) {
-  return <button className={className} id={id} aria-label="Salir" onClick={onExit}><X size="1.25rem" aria-hidden="true" /></button>;
+  return <button type="button" className={`inline-flex items-center justify-center ${className}`} id={id} aria-label="Salir" onClick={onExit}><X size="1.25rem" aria-hidden="true" /></button>;
 }

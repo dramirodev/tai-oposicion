@@ -832,3 +832,25 @@ El primer intento de deploy42237352967 del merge PR116/f6aa79f falló en `tests/
 - **Solución:** Cambiar el destino a `to="/planificacion"` en `src/features/failures/FailuresPage.tsx`.
 - **Archivos afectados:** `src/features/failures/FailuresPage.tsx`, `tests/failures-page.test.js`.
 - **Pruebas / resultado:** Regresión unitaria en `tests/failures-page.test.js`, `npm run check` y `npm run build` aprobados. Verificación en vivo en `#/falladas?trainingTopics=T1.02`: «Volver al entrenamiento» muestra `href="#/planificacion"` y navega a `Planificación de estudio` (`#/planificacion`).
+
+### UI-QUIZ-001 — El icono X de salir (#exit) se mostraba desplazado a la izquierda en lugar de centrado
+
+- **Categoría / funcionalidad:** Interfaz y diseño / Cabecera de sesión (`#/quiz`, `#/cards`, entrenamientos y menú modal).
+- **Severidad / prioridad:** P2 (media).
+- **Estado:** CORREGIDO Y VERIFICADO.
+- **Descripción y evidencia:** En `#/quiz` móvil, el botón `#exit` (`StudyExitButton` con `.ghost`) renderizaba la `X` alineada al borde izquierdo del botón en lugar de centrada.
+- **Causa identificada:** Tailwind v4 preflight fija `svg { display: block; }` y `@utility ghost` no aplica `display: inline-flex; align-items: center; justify-content: center;` (ni debe aplicarlo globalmente porque varios botones `.ghost` combinan texto e hijos `<b>`/`<small>`, como el control de versión en `SettingsPage`).
+- **Solución:** Añadir `type="button"` y las utilidades `inline-flex items-center justify-center` en los botones de solo icono: `StudyExitButton.tsx`, `#pause` en `QuizSessionHeader.tsx` y `#menux` en `dialogs.tsx`.
+- **Archivos afectados:** `src/shared/ui/StudyExitButton.tsx`, `src/features/quiz/QuizSessionHeader.tsx`, `src/shared/ui/dialogs.tsx`, `tests/study-ui.test.js`, `tests/dialogs.test.js`, `tests/e2e/help-icons.spec.ts`.
+- **Pruebas / resultado:** Pruebas unitarias en `tests/study-ui.test.js` y `tests/dialogs.test.js`, `npm run check` (213 archivos / 1.187 pruebas aprobadas), `npm run build` y test E2E en `tests/e2e/help-icons.spec.ts`. Verificación visual en vivo en navegador integrado a `390×844` (`#/quiz` y `#menux`): `#exit` (`48×48 px`) muestra el icono `X` centrado y abre el modal de salida; `#menux` (`44×44 px`) cierra el menú sin errores.
+
+### UI-QUIZ-002 — El botón de ayuda (.help-icon-link) en la sesión (#/quiz) se deformaba como elipse
+
+- **Categoría / funcionalidad:** Interfaz y diseño / Icono contextual de ayuda (`HelpIconLink`).
+- **Severidad / prioridad:** P2 (media).
+- **Estado:** CORREGIDO Y VERIFICADO.
+- **Descripción y evidencia:** En `.sub.study-run-title` dentro de `QuizSessionHeader.tsx`, `.help-icon-link` se estiraba verticalmente tomando forma de elipse (`24×44 px`) en lugar de un círculo.
+- **Causa identificada:** `@utility sub` (`& > a { min-height: 2.75rem; }` y `&.sm a`) —y de forma análoga `@utility note` (`& a { min-height: 2.75rem; }`)— tenían mayor especificidad `(0,1,1)` que `@utility help-icon-link` `(0,1,0)`, sobrescribiendo la altura circular `1.5em` con `44 px` mientras el ancho permanecía en `24 px`.
+- **Solución:** Excluir `:not(.help-icon-link)` en las reglas `& > a`, `&.sm a` de `@utility sub` y `& a` de `@utility note`, y añadir `flex-shrink: 0;` y `aspect-ratio: 1;` en `@utility help-icon-link` de `src/shared/styles/index.css`.
+- **Archivos afectados:** `src/shared/styles/index.css`, `tests/study-ui.test.js`, `tests/e2e/help-icons.spec.ts`.
+- **Pruebas / resultado:** Regresión en `tests/study-ui.test.js`, `npm run check` (213 archivos / 1.187 pruebas aprobadas), `npm run build` y aserción de circularidad en `tests/e2e/help-icons.spec.ts`. Verificación geométrica y visual en vivo en `#/quiz` a `390×844`: `.study-run-title .help-icon-link` mide exactamente `24×24 px` (`|width - height| = 0 px`), formando un círculo limpio.

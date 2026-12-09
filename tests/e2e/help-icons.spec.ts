@@ -43,3 +43,38 @@ test('el índice de Ayuda lleva a instrucciones disponibles y los avisos visuale
   await expect(page.locator('#material-visual')).toBeVisible();
   await expect(page.locator('#material-visual')).toContainText('Esquema o imagen pendiente');
 });
+
+test('en sesión (#/quiz) el botón X de salir centra el icono y el icono de ayuda es circular', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/firebase-config.json', route => route.fulfill({ json: {} }));
+  await page.addInitScript(() => localStorage.setItem('tai.dev', '1'));
+  await page.goto('/#/home');
+
+  await page.locator('#quick').click();
+  await expect(page).toHaveURL(/#\/quiz/);
+  const exitButton = page.locator('#exit');
+  const exitIcon = exitButton.locator('svg');
+  const helpIcon = page.locator('.study-run-title .help-icon-link');
+  await expect(exitButton).toBeVisible();
+  await expect(helpIcon).toBeVisible();
+
+  const [buttonBox, iconBox, helpBox] = await Promise.all([
+    exitButton.boundingBox(),
+    exitIcon.boundingBox(),
+    helpIcon.boundingBox(),
+  ]);
+  expect(buttonBox).not.toBeNull();
+  expect(iconBox).not.toBeNull();
+  expect(helpBox).not.toBeNull();
+
+  const buttonCenterX = buttonBox!.x + buttonBox!.width / 2;
+  const buttonCenterY = buttonBox!.y + buttonBox!.height / 2;
+  const iconCenterX = iconBox!.x + iconBox!.width / 2;
+  const iconCenterY = iconBox!.y + iconBox!.height / 2;
+  expect(Math.abs(iconCenterX - buttonCenterX)).toBeLessThanOrEqual(1.5);
+  expect(Math.abs(iconCenterY - buttonCenterY)).toBeLessThanOrEqual(1.5);
+
+  expect(helpBox!.width).toBeGreaterThanOrEqual(24);
+  expect(helpBox!.height).toBeGreaterThanOrEqual(24);
+  expect(Math.abs(helpBox!.width - helpBox!.height)).toBeLessThanOrEqual(1);
+});

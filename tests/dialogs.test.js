@@ -53,3 +53,15 @@ it('React conserva notice y toast con acción', async () => {
   await user.click(await screen.findByRole('button', { name: 'Actualizar' })); expect(action).toHaveBeenCalledOnce();
   unmount();
 });
+it('centra el icono de cierre en el botón #menux del menú modal', async () => {
+  const user = userEvent.setup();
+  const api = await import('../src/shared/ui/dialog-actions.js');
+  const unmount = mountProvider();
+  const menu = api.showMenu([['Inicio', []]], '#/home', () => {});
+  const closeButton = await screen.findByRole('button', { name: 'Cerrar menú' });
+  expect(closeButton).toHaveAttribute('id', 'menux');
+  expect(closeButton).toHaveClass('inline-flex', 'items-center', 'justify-center');
+  await user.click(closeButton);
+  await menu;
+  unmount();
+});

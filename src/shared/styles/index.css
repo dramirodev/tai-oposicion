@@ -340,7 +340,7 @@ input[type=date] {
 
 /* ===== contenedores ===== */
 
-@utility sub { color: var(--mute); margin: 0 0 0.875rem; & > a { display: inline-flex; align-items: center; min-height: 2.75rem; } &.sm a { display: inline-block; padding: 0.625rem 0; } }
+@utility sub { color: var(--mute); margin: 0 0 0.875rem; & > a:not(.help-icon-link) { display: inline-flex; align-items: center; min-height: 2.75rem; } &.sm a:not(.help-icon-link) { display: inline-block; padding: 0.625rem 0; } }
 @utility pre { white-space: pre-wrap; word-break: break-word; }
 @utility sm { font-size: var(--fs-b); }
 @utility r { color: var(--r-ink); }
@@ -1574,7 +1574,7 @@ main:has([data-screen=quiz]) .bar2,main:has([data-screen=lectura]) .bar2,main:ha
   font-size: var(--fs-b);
   border: 1px solid var(--line);
   line-height: 1.6;
-  & a { display: inline-block; padding: 0.625rem 0.25rem; min-height: 2.75rem; }
+  & a:not(.help-icon-link) { display: inline-block; padding: 0.625rem 0.25rem; min-height: 2.75rem; }
   &.run { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); position: sticky; top: calc(var(--sat) / var(--z,1)); z-index: 4; flex-wrap: wrap; }
   &.run .btn { min-height: 2.5rem; padding: 0.625rem 1rem; font-size: var(--fs-b); max-width: 100%; overflow-wrap: anywhere; }
 }
@@ -1652,10 +1652,12 @@ main:has([data-screen=quiz]) .bar2,main:has([data-screen=lectura]) .bar2,main:ha
 }
 @utility help-icon-link {
   display: inline-flex;
+  flex-shrink: 0;
   width: 1.5em;
   height: 1.5em;
   min-width: 1.5rem;
   min-height: 1.5rem;
+  aspect-ratio: 1;
   align-items: center;
   justify-content: center;
   margin-inline-start: .25em;
