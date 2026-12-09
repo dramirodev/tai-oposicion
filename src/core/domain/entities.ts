@@ -88,4 +88,3 @@ export interface TrainingPreferences {
   /** Date-specific events override the recurring weekly pattern only for affected dates. */
   calendarEvents?: TrainingCalendarEvent[];
 }
-export interface UserProgress { statistics: Record<string, QuestionStats>; sessions: SessionResult[]; preferences: Preferences; seenTopics: string[]; seenAt: number; reports: Record<string, ErrorReport>; cardReviews: Record<string, CardReview> }

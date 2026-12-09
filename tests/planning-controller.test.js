@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolvePlannedActivityAction } from '../src/features/planning/planning-controller.ts';
+import { resolvePlannedActivityAction } from '../src/shared/navigation/planned-training-activity.ts';
 
 const session = (step, overrides = {}) => ({
   activities: [step], currentIndex: 0, completedAt: null,
