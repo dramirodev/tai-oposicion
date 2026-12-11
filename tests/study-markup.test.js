@@ -3,6 +3,7 @@ import React from 'react';
 import { readFileSync } from 'node:fs';
 import { render, screen } from '@testing-library/react';
 import { StudyMarkup } from '../src/shared/ui/StudyMarkup.js';
+import { StudyCode } from '../src/shared/ui/StudyCode.js';
 import { CodeExplanationView } from '../src/shared/ui/CodeExplanationView.js';
 import { inferCodeLanguage, normalizeCodeLanguage } from '../src/shared/ui/study-code-language.js';
 import { richHtml } from '../src/shared/presentation/study-text.js';
@@ -89,6 +90,9 @@ it('usa una mención inequívoca del lenguaje en el contexto cuando el fragmento
   expect(inferCodeLanguage('{ "menu", "id" }', undefined, 'Indique cuál de estos contenidos pertenece a JSON válido')).toBe('json');
   expect(inferCodeLanguage('{ "menu", "id" }', 'java', 'Indique cuál pertenece a JSON')).toBe('java');
   expect(inferCodeLanguage('@Firma', undefined, 'Esta pregunta se resuelve usando Java')).toBe('text');
+  expect(inferCodeLanguage('</td></tr><tr><td>', undefined, 'Si se define la regla CSS tr:nth-child(2) sobre HTML')).toBe('html');
+  expect(inferCodeLanguage('private static int i = 3;', undefined, 'Declaración en C#')).toBe('csharp');
+  expect(inferCodeLanguage('enum Color { rojo, azul };', undefined, 'En C++, tras declarar enum')).toBe('cpp');
 });
 
 it('distingue JavaScript de los falsos indicios de Java y C#', () => {
@@ -96,10 +100,14 @@ it('distingue JavaScript de los falsos indicios de Java y C#', () => {
   expect(inferCodeLanguage('const resultado = condicion ? cierto : falso;', undefined, 'Código JavaScript')).toBe('javascript');
 });
 
-it('reconoce JSX y TSX antes de clasificar sus etiquetas como HTML', () => {
+it('reconoce JSX y TSX antes de clasificar sus etiquetas como HTML y evita confundir genéricos o estereotipos', () => {
   expect(inferCodeLanguage('const vista = <MiComponente valor={actual} />;', undefined, 'Componente React con JSX')).toBe('jsx');
   expect(inferCodeLanguage('const vista = <MiComponente valor={actual} />;', undefined, 'Componente React con TypeScript y TSX')).toBe('tsx');
   expect(inferCodeLanguage('<div class="contenido">Texto</div>')).toBe('html');
+  expect(inferCodeLanguage('<T>')).toBe('text');
+  expect(inferCodeLanguage('<T>', undefined, 'Etiqueta XML <T>')).toBe('xml');
+  expect(inferCodeLanguage('<<Class>>')).toBe('text');
+  expect(inferCodeLanguage('public class GenericClass<T> {…}', undefined, 'En Java')).toBe('java');
 });
 
 it('normaliza las etiquetas de texto plano que admite Shiki', () => {
@@ -116,7 +124,23 @@ it.each([
   ['std::cout << valor;', 'cpp'],
   ['<?php echo $nombre; ?>', 'php'],
   ['xmlns:xs="http://www.w3.org/2001/XMLSchema"', 'xml'],
+  ['<?xml version="1.0" encoding="UTF-8"?><alumno><id>1</id></alumno>', 'xml'],
   ['#include <stdio.h>\nint main(void)', 'c'],
+  ['NULL', 'sql'],
+  ['UPDATE', 'sql'],
+  ['INNER JOIN', 'sql'],
+  ['GRANT', 'sql'],
+  ['CREATE', 'sql'],
+  ['<h1>', 'html'],
+  ['<nav>', 'html'],
+  ['<a>', 'html'],
+  ['p span { color: red; }', 'css'],
+  ['tr:nth-child(2) {color: red;}', 'css'],
+  ['chmod', 'bash'],
+  ['grep', 'bash'],
+  ['passwd -n 10 -x 60 -w 7 -i 4 anabel', 'bash'],
+  ['git config --global user.name "Pablo Arellano"', 'bash'],
+  ['Get-Process', 'powershell'],
   ['Cl@ve permanente', 'text'],
   ['@firma es el servicio de validación', 'text'],
 ])('elige el resaltador %s como %s', (code, language) => {
@@ -126,6 +150,14 @@ it.each([
 it('no resalta como código el nombre Cl@ve ni partes de una URL de cita', () => {
   expect(new DOMParser().parseFromString(richHtml('Cl@ve y @firma'), 'text/html').querySelectorAll('code.cd')).toHaveLength(0);
   expect(new DOMParser().parseFromString(richHtml('Fuente: https://boe.es/buscar/doc.php?id=BOE-A-2013-12887#a14'), 'text/html').querySelectorAll('code.cd')).toHaveLength(0);
+});
+
+it('no conserva tokens del fragmento previo cuando cambia el código de StudyCode', async () => {
+  const { container, rerender } = render(React.createElement(StudyCode, { code: 'SELECT nombre FROM t;', language: 'sql' }));
+  await vi.waitFor(() => expect(container.querySelector('code.shiki .shiki-token')).toBeInTheDocument(), { timeout: 10000 });
+  rerender(React.createElement(StudyCode, { code: 'echo "hola mundo";', language: 'bash' }));
+  expect(container.querySelector('code')?.textContent).toBe('echo "hola mundo";');
+  await vi.waitFor(() => expect(container.querySelector('code[data-shiki-language="bash"].shiki .shiki-token')).toBeInTheDocument(), { timeout: 10000 });
 });
 
 it('resalta el código también dentro de los pasos y explicaciones', async () => {

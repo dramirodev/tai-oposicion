@@ -202,6 +202,12 @@ for (const theme of ['light', 'dark']) {
       statement.className = 'enun';
       statement.append('Enunciado: ', code.cloneNode(true));
 
+      const citation = document.createElement('div');
+      citation.className = 'cita';
+      const citationTitle = document.createElement('span');
+      citationTitle.textContent = 'Temario';
+      citation.append(citationTitle, code.cloneNode(true));
+
       const answer = document.createElement('button');
       answer.className = 'opt';
       const answerText = document.createElement('span');
@@ -211,14 +217,16 @@ for (const theme of ['light', 'dark']) {
 
       const fixture = document.createElement('section');
       fixture.setAttribute('aria-label', 'Fragmentos de código de pregunta y respuesta');
-      fixture.append(statement, answer);
+      fixture.append(statement, answer, citation);
       document.body.append(fixture);
     });
 
     const colors = await page.locator('[aria-label="Fragmentos de código de pregunta y respuesta"] .shiki-token').evaluateAll(tokens =>
       tokens.map(token => getComputedStyle(token).color));
     const expected = theme === 'dark' ? 'rgb(240, 220, 200)' : 'rgb(20, 30, 40)';
-    expect(colors).toEqual([expected, expected]);
+    expect(colors).toEqual([expected, expected, expected]);
+    expect(await page.locator('[aria-label="Fragmentos de código de pregunta y respuesta"] .cita > span:first-child').evaluate(el => getComputedStyle(el).display)).toBe('block');
+    expect(await page.locator('[aria-label="Fragmentos de código de pregunta y respuesta"] .cita .shiki-token').evaluate(el => getComputedStyle(el).display)).toBe('inline');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 

@@ -68,14 +68,15 @@ function TrapQuestion({ run, selected, result, onToggle, onExit, onSubmit, onNex
   const correctIds = new Set(result?.correctIds || prompt.trapIds);
   const resultSelectedIds = new Set(result?.selectedIds || []);
   const falseAlarms = result ? result.selectedIds.filter(id => !correctIds.has(id)) : [];
+  const languageContext = [prompt.context, prompt.statement].filter(Boolean).join(' ');
   return <>
     <div className="qhead"><StudyExitButton onExit={onExit} /><StudyProgressBar trackClassName="prog" fillClassName="origin-left animate-[grow_.45s_cubic-bezier(.2,.7,.2,1)]" percent={100 * run.index / run.items.length} valueNow={run.index} valueMax={run.items.length} /><div className="cnt">{run.index + 1}/{run.items.length}</div></div>
     <h1 className="sub"><ScanSearch className="inline-feature-icon" size="1em" strokeWidth={1.7} aria-hidden="true" /> Detective de trampas</h1><p className="sm">Lee el enunciado y todas las opciones: las trampas pueden estar en cualquiera de ellos.</p>
     <article className="card q"><div className="meta"><span className="tag">{prompt.topicId} · {prompt.topicName}</span></div>
-      <StudyQuestionSources noticeHtml={notice} sourceHtml={source} languageContext={prompt.statement} />
-      {prompt.context && <div className="ctx pre"><StudyMarkup html={richHtml(prompt.context)} languageContext={prompt.statement} /></div>}
-      <div className="enun pre"><StudyMarkup html={richHtml(prompt.statement, true)} languageContext={prompt.statement} /></div>
-      <div className="opts">{prompt.options.map((option, index) => <div className={`opt dis${result && index === prompt.correctIndex ? ' ok' : ''}`} key={`${prompt.id}-${index}`}><b>{'ABCD'[index]}</b><span className="pre"><StudyMarkup html={richHtml(option, true)} languageContext={prompt.statement} /></span></div>)}</div>
+      <StudyQuestionSources noticeHtml={notice} sourceHtml={source} languageContext={languageContext} />
+      {prompt.context && <div className="ctx pre"><StudyMarkup html={richHtml(prompt.context)} languageContext={languageContext} /></div>}
+      <div className="enun pre"><StudyMarkup html={richHtml(prompt.statement, true)} languageContext={languageContext} /></div>
+      <div className="opts">{prompt.options.map((option, index) => <div className={`opt dis${result && index === prompt.correctIndex ? ' ok' : ''}`} key={`${prompt.id}-${index}`}><b>{'ABCD'[index]}</b><span className="pre"><StudyMarkup html={richHtml(option, true)} languageContext={languageContext} /></span></div>)}</div>
       <p><b>¿Qué trampas ves aquí?</b> <small>Marca todas las que apliquen ({prompt.trapIds.length === 1 ? 'hay 1 posible' : 'hay varias posibles'}).</small></p>
       <div className="mot">{prompt.choices.map(id => <TrapChoice key={id} id={id} selected={selected.has(id)} correct={correctIds.has(id)} revealed={!!result} wasSelected={resultSelectedIds.has(id)} onToggle={onToggle} />)}</div>
       {result && <TrapFeedback prompt={prompt} result={result} selectedIds={resultSelectedIds} falseAlarms={falseAlarms} />}

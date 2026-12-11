@@ -16,13 +16,15 @@ const dateLabel = (timestamp: number) => new Date(timestamp).toLocaleDateString(
 
 function FailureDetails({ question, streak, reviewed }: { question: FailureQuestion; streak: number; reviewed: boolean }) {
   const markup = (question.editorialNotice ?? questionNotice({ i: question.id, n: question.note, np: question.nonScoring })) + sourceHtml({ i: question.id, source: question.source, u: question.citation });
-  return <details className="rv f block border-0 py-2 text-[length:var(--fs-b)] [&>summary>i]:bg-[var(--bad)]"><summary className="flex cursor-pointer items-start gap-2 pt-3"><i className="mt-[.4375rem] size-2.5 shrink-0 rounded-full bg-muted" /><span className="pre"><StudyMarkup html={richHtml(question.statement)} languageContext={question.statement} /><br /><small className="sub">Aciertos seguidos: {streak}/3 · {reviewed ? 'Temario repasado' : 'Pendiente de temario'}</small></span></summary>
-    {markup && <StudyMarkup html={markup} languageContext={question.statement} />}
-    {question.assumptionText && <details className="sup"><summary>Enunciado del supuesto</summary><div className="pre"><StudyMarkup html={richHtml(question.assumptionText)} languageContext={question.statement} /></div></details>}
-    {question.context && <div className="ctx pre"><StudyMarkup html={richHtml(question.context)} languageContext={question.statement} /></div>}
-    {question.options.map((option, index) => <div className={`ro mt-1 rounded-[var(--r-s)] px-2 py-1.5 ${index === question.correctIndex ? 'bg-[var(--okbg)]' : ''}`} key={`${question.id}-${index}`}><b>{'ABCD'[index]}</b> <StudyMarkup html={richHtml(option)} languageContext={question.statement} />{index === question.correctIndex && <span className="sr"> (Respuesta correcta)</span>}</div>)}
-    {question.citation ? <div className="cita"><span>Temario</span><StudyMarkup html={hiliteHtml(question.citation, question.options[question.correctIndex])} languageContext={question.statement} /></div> : <p className="sm sub">Esta pregunta no tiene fragmento de temario asociado.</p>}
-    {question.note && <div className="cita"><span>Nota</span><StudyMarkup html={richHtml(question.note)} languageContext={question.statement} /></div>}
+  const languageContext = [question.context, question.statement].filter(Boolean).join(' ');
+  const assumptionLanguageContext = [question.assumptionText, question.statement].filter(Boolean).join(' ');
+  return <details className="rv f block border-0 py-2 text-[length:var(--fs-b)] [&>summary>i]:bg-[var(--bad)]"><summary className="flex cursor-pointer items-start gap-2 pt-3"><i className="mt-[.4375rem] size-2.5 shrink-0 rounded-full bg-muted" /><span className="pre"><StudyMarkup html={richHtml(question.statement)} languageContext={languageContext} /><br /><small className="sub">Aciertos seguidos: {streak}/3 · {reviewed ? 'Temario repasado' : 'Pendiente de temario'}</small></span></summary>
+    {markup && <StudyMarkup html={markup} languageContext={languageContext} />}
+    {question.assumptionText && <details className="sup"><summary>Enunciado del supuesto</summary><div className="pre"><StudyMarkup html={richHtml(question.assumptionText)} languageContext={assumptionLanguageContext} /></div></details>}
+    {question.context && <div className="ctx pre"><StudyMarkup html={richHtml(question.context)} languageContext={languageContext} /></div>}
+    {question.options.map((option, index) => <div className={`ro mt-1 rounded-[var(--r-s)] px-2 py-1.5 ${index === question.correctIndex ? 'bg-[var(--okbg)]' : ''}`} key={`${question.id}-${index}`}><b>{'ABCD'[index]}</b> <StudyMarkup html={richHtml(option)} languageContext={languageContext} />{index === question.correctIndex && <span className="sr"> (Respuesta correcta)</span>}</div>)}
+    {question.citation ? <div className="cita"><span>Temario</span><StudyMarkup html={hiliteHtml(question.citation, question.options[question.correctIndex])} languageContext={languageContext} /></div> : <p className="sm sub">Esta pregunta no tiene fragmento de temario asociado.</p>}
+    {question.note && <div className="cita"><span>Nota</span><StudyMarkup html={richHtml(question.note)} languageContext={languageContext} /></div>}
     {question.traps?.length ? <p className="sm sub">Trampas: {question.traps.map(trap => TRAMPAS[trap] || String(trap)).join(' · ')}</p> : null}
   </details>;
 }

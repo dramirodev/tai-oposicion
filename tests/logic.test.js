@@ -439,6 +439,92 @@ describe('richHtml: opciones que son todo código', () => {
     expect(richHtml('Tras int *a,b; a=&b; la variable a contiene:')).toContain('<code class="cd">int *a,b; a=&amp;b;</code>');
     expect(richHtml('Dada la sentencia: select nombre from pacientes where x=1')).toContain('<code class="cd">select nombre from pacientes where x=1</code>');
   });
+  it('evita falsos positivos en matemáticas, siglas, perfiles de firma y prosa', () => {
+    for (const prose of [
+      '¿Qué unidad de capacidad de información corresponde a 2^80 bytes?',
+      '10^18 bytes.',
+      '¿Cuál de los siguientes algoritmos de ordenación es de complejidad O(n log n)?',
+      'La integración con eIDAS se realiza a través de @Firma o @GEO.',
+      'Incluye las bibliotecas nativas de C/C++ y Haskell++.',
+      'El perfil mínimo será -BES, -T (Timestamped), -EPES o -XL, y nunca -A ni -C.',
+      'Si tenemos (a>c) OR (d>a) AND NOT((d<a) AND (b>c)), ¿para cuáles de d={5,7,9,11} es verdadera?',
+      'Con los permisos rwxrw-r-- sobre un archivo',
+      'Razor utiliza el @símbolo para la transición.',
+      'La sentencia INSERT agrega uno o más registros a una tabla.',
+      'No se puede incluir una sentencia select en la cláusula from.',
+      'La pérdida de integridad; informará al respecto.',
+    ]) {
+      const dom = new DOMParser().parseFromString(richHtml(prose), 'text/html');
+      const codes = [...dom.querySelectorAll('code.cd')].map(node => node.textContent || '');
+      for (const code of codes) {
+        expect(code).not.toMatch(/2\^80|10\^18|O\(n|@Firma|@GEO|C\+\+|-BES|-EPES|-XL|¿para|r--|@s|INSERT agrega|select en la/);
+      }
+      expect(dom.querySelectorAll('code.cd').length).toBeLessThanOrEqual(prose.includes('INSERT') ? 1 : prose.includes('OR') ? 1 : 0);
+    }
+    const grantCodes = [...new DOMParser().parseFromString(richHtml('¿Qué significa la opción WITH GRANT OPTION de la sentencia GRANT?'), 'text/html').querySelectorAll('code.cd')].map(n => n.textContent);
+    expect(grantCodes).toEqual(['WITH GRANT OPTION', 'GRANT']);
+    const caretAndOpCodes = [...new DOMParser().parseFromString(richHtml('El carácter ^ representa inicio de línea y operador != significa distinto.'), 'text/html').querySelectorAll('code.cd')].map(n => n.textContent);
+    expect(caretAndOpCodes).toEqual(['!=']);
+  });
+  it('detecta código completo con backticks, XML, CLI, CSS, declaraciones y bloques multilínea', () => {
+    const domBacktick = new DOMParser().parseFromString(richHtml('En Git, una operación `pull` consiste en:'), 'text/html');
+    expect([...domBacktick.querySelectorAll('code.cd')].map(n => n.textContent)).toEqual(['pull']);
+
+    const domMeta = new DOMParser().parseFromString(richHtml('En `<meta name="viewport" content="width=device-width, initial-scale=1">`, ¿qué solicita `width=device-width`?'), 'text/html');
+    expect([...domMeta.querySelectorAll('code.cd')].map(n => n.textContent)).toEqual([
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+      'width=device-width',
+    ]);
+
+    const xml = '<?xml version="1.0" encoding="UTF-8"?><alumno><id_alumno>10</id_alumno><nombre>Juan Pérez</nombre></alumno>';
+    const domXml = new DOMParser().parseFromString(richHtml(xml), 'text/html');
+    expect(domXml.querySelectorAll('code.cd.blk')).toHaveLength(1);
+    expect(domXml.querySelector('code.cd.blk')?.textContent).toBe(xml);
+
+    const domXmlFrag = new DOMParser().parseFromString(richHtml('Dado XML: <?xml version="1.0" encoding="UTF-8" ?> <vehiculos><v>uno</v></vehiculos>'), 'text/html');
+    expect([...domXmlFrag.querySelectorAll('code.cd')].map(n => n.textContent)).toEqual(['<?xml version="1.0" encoding="UTF-8" ?> <vehiculos><v>uno</v></vehiculos>']);
+
+    expect(richHtml('Tras "passwd -n 10 -x 60 -w 7 -i 4 anabel", ¿cuántos días?')).toContain('<code class="cd">passwd -n 10 -x 60 -w 7 -i 4 anabel</code>');
+    expect(richHtml('El comando "mysql -u root -p --database=aprobadosTAI < 01.sql" realiza:')).toContain('<code class="cd">mysql -u root -p --database=aprobadosTAI &lt; 01.sql</code>');
+    expect(richHtml('Se usa git config --global user.name "Pablo Arellano"')).toContain('<code class="cd">git config --global user.name &quot;Pablo Arellano&quot;</code>');
+    expect(richHtml('En JavaScript: const paciente1 = { edad: 3, andaluz: true };')).toContain('<code class="cd">const paciente1 = { edad: 3, andaluz: true };</code>');
+    expect(richHtml('Declaración: private static int i = 3;')).toContain('<code class="cd">private static int i = 3;</code>');
+    expect(richHtml('¿Cuántas veces se ejecuta for (int x = 10; x > 1; --x)?')).toContain('<code class="cd">for (int x = 10; x &gt; 1; --x)</code>');
+    expect(richHtml('x=6; y=++x; z=y--')).toBe('<code class="cd">x=6; y=++x; z=y--</code>');
+    expect(richHtml('Dadas únicamente las reglas p span { color: red; } y h1 span { color: blue; },')).toBe('Dadas únicamente las reglas <code class="cd">p span { color: red; }</code> y <code class="cd">h1 span { color: blue; }</code>,');
+    expect(richHtml('Si se define tr:nth-child(2) {color: red;} sobre <table><tr><td>uno</td></tr></table>')).toBe('Si se define <code class="cd">tr:nth-child(2) {color: red;}</code> sobre <code class="cd">&lt;table&gt;&lt;tr&gt;&lt;td&gt;uno&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</code>');
+    expect(richHtml('La expresión (a + b) % 2 == 0 ? c + 4 : c - 2 da:')).toBe('La expresión <code class="cd">(a + b) % 2 == 0 ? c + 4 : c - 2</code> da:');
+    expect(richHtml('En Oracle:\nSELECT p.nombre FROM PACIENTE p\nWHERE p.riesgo=\'ALTO\';')).toContain('<code class="cd blk"><b class="sk">SELECT</b>');
+  });
+  it('conserva sentencias SQL completas con alias cortos, citas, DDL y elipsis sin partir ni tragar prosa', () => {
+    const queryAlias = 'SELECT o.nombre_organismo, SUM(c.importe) AS total_adjudicado FROM organismos o LEFT JOIN contratos c ON o.id_organismo = c.id_organismo GROUP BY o.nombre_organismo;';
+    expect(todoCodigo(queryAlias)).toBe(true);
+    const domAlias = new DOMParser().parseFromString(richHtml(queryAlias), 'text/html');
+    expect(domAlias.querySelectorAll('code.cd.blk')).toHaveLength(1);
+    expect(domAlias.querySelector('code.cd.blk')?.textContent).toBe(queryAlias);
+
+    const insertTil = "INSERT INTO CuerpoBecado (Codigo, Denominacion) VALUES ('TAI', 'Técnico Auxiliar de Informática');";
+    expect(todoCodigo(insertTil)).toBe(true);
+    const longSubquery = "SELECT * FROM FicheroAdjunto WHERE Denominacion NOT LIKE '%.pdf' AND IdSolicitudBeca = (SELECT IdSolicitudBeca FROM SolicitudBeca WHERE AñoConvocatoria = 2024 AND IdInteresado = (SELECT IdInteresado FROM Interesado WHERE DocumentoIdentidad = '00000000T'));";
+    expect(todoCodigo(longSubquery)).toBe(true);
+
+    const quotedTemplate = '¿Cuántas tuplas devuelve una sentencia SQL del tipo "SELECT ... FROM Tabla1 LEFT OUTER JOIN Tabla2 ON ..."?';
+    const domQuoted = new DOMParser().parseFromString(richHtml(quotedTemplate), 'text/html');
+    expect([...domQuoted.querySelectorAll('code.cd')].map(n => n.textContent)).toEqual(['SELECT ... FROM Tabla1 LEFT OUTER JOIN Tabla2 ON ...']);
+
+    const aliasQuestion = 'En SELECT c.nif ... FROM ciudadanos c, autorizaciones a WHERE c.nif = a.nif, c y a son:';
+    const domAliasQuestion = new DOMParser().parseFromString(richHtml(aliasQuestion), 'text/html');
+    expect([...domAliasQuestion.querySelectorAll('code.cd')].map(n => n.textContent)).toEqual(['SELECT c.nif ... FROM ciudadanos c, autorizaciones a WHERE c.nif = a.nif']);
+    expect(richHtml(aliasQuestion)).toContain('</code>, c y a son:');
+
+    expect(richHtml('CREATE DOMAIN.')).toBe('<code class="cd"><b class="sk">CREATE</b> <b class="sk">DOMAIN</b></code>.');
+    expect(richHtml('CREATE ASSERTION.')).toBe('<code class="cd"><b class="sk">CREATE</b> <b class="sk">ASSERTION</b></code>.');
+
+    const mixedDelete = 'DELETE FROM t1, t2 WHERE t1.a=t2.a; Dado el siguiente esquema de bases de datos: Proveedores';
+    expect(todoCodigo(mixedDelete)).toBe(false);
+    const domMixed = new DOMParser().parseFromString(richHtml(mixedDelete), 'text/html');
+    expect([...domMixed.querySelectorAll('code.cd')].map(n => n.textContent)).toEqual(['DELETE FROM t1, t2 WHERE t1.a=t2.a;']);
+  });
 });
 
 describe('sesión rápida de invitado', () => {

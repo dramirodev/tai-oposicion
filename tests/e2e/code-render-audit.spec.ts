@@ -142,7 +142,7 @@ test('Shiki presenta todos los fragmentos reales del banco, supuestos, tarjetas 
     document.documentElement.dataset.textSize = '0';
     document.documentElement.style.setProperty('--z', '1');
   });
-  const regressionCases = ['AT203-P1-39', 'AT204-P1-04'];
+  const regressionCases = ['AT306-P1-40', 'L2025A-S1-11', 'AT204-P1-04'];
   await page.evaluate(ids => window.codeRenderAudit!.renderRecordsById(ids), regressionCases);
   await page.waitForFunction(() => [...document.querySelectorAll<HTMLElement>('[data-audit-field] code')].every(code => code.classList.contains('shiki')));
   for (const id of regressionCases) {

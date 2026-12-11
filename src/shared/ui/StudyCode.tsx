@@ -75,7 +75,12 @@ function renderToken(node: Node, key: number): ReactNode {
   return <span key={key} className={light || dark ? 'shiki-token' : tokenClass === 'line' ? 'shiki-line' : tokenClass || undefined} style={style}>{children}</span>;
 }
 
+const highlightCache = new Map<string, ReactNode>();
+const MAX_HIGHLIGHT_CACHE = 500;
+
 async function highlightedContent(code: string, lang: string): Promise<ReactNode | null> {
+  const cacheKey = `${lang}\0${code}`;
+  if (highlightCache.has(cacheKey)) return highlightCache.get(cacheKey) ?? null;
   const highlighter = await getHighlighter();
   await loadLanguage(highlighter, lang);
   const html = highlighter.codeToHtml(code, {
@@ -87,30 +92,41 @@ async function highlightedContent(code: string, lang: string): Promise<ReactNode
   const document = new DOMParser().parseFromString(html, 'text/html');
   const highlightedCode = document.querySelector('pre code');
   if (!highlightedCode) return null;
-  return Array.from(highlightedCode.childNodes).map((node, index) => renderToken(node, index));
+  const nodes = Array.from(highlightedCode.childNodes).map((node, index) => renderToken(node, index));
+  if (highlightCache.size >= MAX_HIGHLIGHT_CACHE) {
+    const oldestKey = highlightCache.keys().next().value;
+    if (oldestKey !== undefined) highlightCache.delete(oldestKey);
+  }
+  highlightCache.set(cacheKey, nodes);
+  return nodes;
 }
 
 export function StudyCode({ code, className, language: declaredLanguage, languageContext, block = false }: { code: string; className?: string; language?: string; languageContext?: string; block?: boolean }) {
-  const [highlighted, setHighlighted] = useState<ReactNode | null>(null);
   const language = inferCodeLanguage(code, declaredLanguage, languageContext);
+  const cacheKey = `${language}\0${code}`;
+  const cachedNodes = highlightCache.get(cacheKey);
+  const [highlighted, setHighlighted] = useState<{ key: string; nodes: ReactNode } | null>(null);
 
   useEffect(() => {
+    if (highlightCache.has(cacheKey)) return;
     let active = true;
     void highlightedContent(code, language).then(result => {
-      if (active) setHighlighted(result);
+      if (!active) return;
+      setHighlighted(result !== null ? { key: cacheKey, nodes: result } : null);
     }).catch(() => {
       if (active) setHighlighted(null);
     });
     return () => { active = false; };
-  }, [code, language]);
+  }, [cacheKey, code, language]);
 
+  const activeNodes = cachedNodes !== undefined ? cachedNodes : (highlighted?.key === cacheKey ? highlighted.nodes : null);
   const classes = new Set([
     'cd',
     ...(block ? ['blk'] : []),
     ...(className?.split(/\s+/).filter(Boolean) ?? []),
-    ...(highlighted !== null ? ['shiki'] : []),
+    ...(activeNodes !== null ? ['shiki'] : []),
   ]);
   return <code className={[...classes].join(' ')} data-shiki-language={language}>
-    {highlighted ?? code}
+    {activeNodes ?? code}
   </code>;
 }

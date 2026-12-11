@@ -35,21 +35,22 @@ export function LightningPage() {
   const ReasonIcon = { lucky: Clover, due: Clock3, failed: RotateCcw, new: Sparkles }[question.reasonKind];
   const notice = (question.editorialNotice ?? questionNotice({ i: question.id, n: question.note, np: question.nonScoring }));
   const source = sourceHtml({ i: question.id, source: question.source, u: question.citation });
+  const languageContext = [question.context, question.statement].filter(Boolean).join(' ');
   return <>
     <h1><Zap className="inline-feature-icon" size="1em" strokeWidth={1.7} aria-hidden="true" /> Pregunta relámpago</h1>
     <p className="sub"><ReasonIcon className="inline-feature-icon" size="1em" strokeWidth={1.7} aria-hidden="true" /> {question.reason}</p>
     <article className="card q">
       <div className="meta"><span className="tag">{question.topicId} · {lightning.topicName(question.topicId)}</span></div>
-      <StudyQuestionSources noticeHtml={notice} sourceHtml={source} languageContext={question.statement} />
-      {question.context && <div className="ctx pre"><StudyMarkup html={richHtml(question.context)} languageContext={question.statement} /></div>}
-      <div className="enun pre"><StudyMarkup html={richHtml(question.statement)} languageContext={question.statement} /></div>
+      <StudyQuestionSources noticeHtml={notice} sourceHtml={source} languageContext={languageContext} />
+      {question.context && <div className="ctx pre"><StudyMarkup html={richHtml(question.context)} languageContext={languageContext} /></div>}
+      <div className="enun pre"><StudyMarkup html={richHtml(question.statement)} languageContext={languageContext} /></div>
       <div className="opts">{question.options.map((option, index) => <button key={`${question.id}-${index}`} className={`opt${answered === null ? '' : index === question.correctIndex ? ' ok' : answered === index ? ' bad' : ' dis'}`} disabled={answered !== null} onClick={() => {
         setAnswered(index);
         lightning.record(question.id, question.topicId, index === question.correctIndex, Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)));
-      }}><b>{'ABCD'[index]}</b><span className="pre"><StudyMarkup html={richHtml(option)} languageContext={question.statement} /></span></button>)}</div>
+      }}><b>{'ABCD'[index]}</b><span className="pre"><StudyMarkup html={richHtml(option)} languageContext={languageContext} /></span></button>)}</div>
       {answered !== null && <StudyFeedback tone={correct ? 'good' : 'wrong'}><b>{correct ? '¡Correcto!' : 'Incorrecto'}</b> · Respuesta: <b>{'ABCD'[question.correctIndex]}</b>
-        {question.citation && <div className="cita"><span>Temario</span><StudyMarkup html={hiliteHtml(question.citation, question.options[question.correctIndex])} languageContext={question.statement} /></div>}
-        {question.note && <div className="cita"><span>Nota</span><StudyMarkup html={richHtml(question.note)} languageContext={question.statement} /></div>}
+        {question.citation && <div className="cita"><span>Temario</span><StudyMarkup html={hiliteHtml(question.citation, question.options[question.correctIndex])} languageContext={languageContext} /></div>}
+        {question.note && <div className="cita"><span>Nota</span><StudyMarkup html={richHtml(question.note)} languageContext={languageContext} /></div>}
         {!!question.traps?.length && <div className="trap">Trampa: {question.traps.map(trap => TRAMPAS[trap] || String(trap)).join(' · ')}</div>}
       </StudyFeedback>}
     </article>

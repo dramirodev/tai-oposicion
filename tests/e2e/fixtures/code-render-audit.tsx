@@ -60,11 +60,28 @@ function htmlText(html: string): string {
   return new DOMParser().parseFromString(html, 'text/html').body.textContent || '';
 }
 
+function plainSourceText(value: string): string {
+  const opening = /^[ \t]{0,3}```[A-Za-z0-9_#+.-]*[ \t]*\r?\n/gm;
+  const closing = /^[ \t]{0,3}```[ \t]*(?:\r?\n|$)/gm;
+  let result = '', cursor = 0, fence: RegExpExecArray | null;
+  while ((fence = opening.exec(value)) !== null) {
+    const bodyStart = opening.lastIndex;
+    closing.lastIndex = bodyStart;
+    const end = closing.exec(value);
+    if (!end) break;
+    result += value.slice(cursor, fence.index).replace(/(?<!`)`([^`\r\n]+)`(?!`)/g, '$1');
+    result += value.slice(bodyStart, end.index);
+    cursor = closing.lastIndex;
+    opening.lastIndex = cursor;
+  }
+  return result + value.slice(cursor).replace(/(?<!`)`([^`\r\n]+)`(?!`)/g, '$1');
+}
+
 function markupField(name: string, value: string | undefined, html = value ? richHtml(value, true) : '', languageContext?: string): AuditField | null {
   if (!value || !html) return null;
   const document = new DOMParser().parseFromString(html, 'text/html');
   const fragments = Array.from(document.querySelectorAll('code.cd'), code => code.textContent || '');
-  return { name, sourceText: value, html, outputText: document.body.textContent || '', fragments, languageContext };
+  return { name, sourceText: plainSourceText(value), html, outputText: document.body.textContent || '', fragments, languageContext };
 }
 
 function questionFields(question: BankQuestion, scenarioText?: string): AuditField[] {
